@@ -1,0 +1,37 @@
+{
+  "name": "@tally/api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express 5 API. In production it also serves the built web app (one origin).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "test": "node --test --test-global-setup=test/globalSetup.ts --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include=src/**/*.ts --test-coverage-exclude=src/main.ts \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tally/bridge": "1.0.0",
+    "@tally/core": "1.0.0",
+    "@tally/tally": "1.0.0",
+    "@tally/whatsapp": "1.0.0",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongodb": "^7.0.0",
+    "pdfkit": "^0.20.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tally/fake-tally": "1.0.0",
+    "@types/express": "^5.0.6",
+    "@types/pdfkit": "^0.17.7",
+    "@types/qrcode": "^1.5.6",
+    "mongodb-memory-server": "^11.3.0"
+  }
+}

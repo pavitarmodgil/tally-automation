@@ -1,0 +1,76 @@
+/**
+ * `npm run demo` — the whole product offline, with no accounts and no .env:
+ * in-memory MongoDB (replica set), fake TallyPrime, in-process bridge, WhatsApp
+ * simulator, and fictional seed data. Refused when NODE_ENV=production.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { REPO_ROOT, createLogger, parseConfig, startServer } from "@tally/api";
+import { startFakeTally } from "@tally/fake-tally";
+
+if (process.env.NODE_ENV === "production") {
+  console.error("npm run demo is refused when NODE_ENV=production.");
+  process.exit(1);
+}
+
+const port = Number(process.env.DEMO_PORT ?? 4000);
+const webDist = path.join(REPO_ROOT, "apps/web/dist");
+
+if (!existsSync(path.join(webDist, "index.html")) || process.argv.includes("--rebuild")) {
+  console.log("Building the web app (first run only)…");
+  const build = spawnSync("npm", ["run", "build", "-w", "@tally/web"], {
+    cwd: REPO_ROOT,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+console.log("Starting in-memory MongoDB…");
+const mongo = await MongoMemoryReplSet.create({
+  replSet: { count: 1, storageEngine: "wiredTiger" },
+});
+const tally = await startFakeTally();
+
+const config = parseConfig({
+  NODE_ENV: "development",
+  PORT: String(port),
+  HOST: "127.0.0.1",
+  PUBLIC_BASE_URL: `http://localhost:${port}`,
+  MONGO_URI: mongo.getUri(),
+  MONGO_DB_NAME: "tally_automation_demo",
+  APP_SECRET: "demo-only-secret-never-used-in-production-0001",
+  DEMO_MODE: "true",
+  ACCOUNTING_MODE: "tally",
+  TALLY_TRANSPORT: "direct",
+  TALLY_URL: tally.url,
+  WHATSAPP_PROVIDER: "simulator",
+  WEB_DIST_DIR: webDist,
+  LOG_LEVEL: process.env.LOG_LEVEL ?? "warn",
+  SCHEDULER_INTERVAL_MS: "5000",
+});
+
+const running = await startServer(config, { logger: createLogger(config.LOG_LEVEL) });
+
+console.log(`
+  Tally Automation demo is running (offline; nothing leaves this machine)
+
+  Admin          ${config.PUBLIC_BASE_URL}/admin
+  Fake Tally     ${tally.url}
+
+  Press Ctrl+C to stop. All data is in memory and disappears on exit.
+`);
+
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  await running.close();
+  await tally.close();
+  await mongo.stop();
+  process.exit(0);
+}
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());

@@ -1,79 +1,233 @@
-# Implementation Tracker — Tally Automation
+# Implementation Tracker — Tally Automation v1 (rebuild)
 
-> Update this file in the same commit as the work it describes.
-> **Proposed** = planned · **In progress** · **Implemented** = code merged · **Tested** = automated tests or a recorded manual check pass · **Deployed** = live on production and smoke-tested.
-> A row only moves to Tested / Deployed with evidence in the Notes column.
+> **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
+>
+> Status: **Proposed** · **In progress** · **Implemented** (code committed) · **Tested** (automated tests or a recorded check pass; evidence in Notes) · **Implemented — needs owner verification** (cannot be verified offline; steps in `OWNER_CHECKLIST.md`).
+> Priority: **MUST** / **SHOULD** / **COULD** as in the build prompt.
+> Nothing is deployed or pushed. Branch: `claude/zealous-mestorf-749fdb`.
 
 Last updated: 2026-11-20
 
-## Milestone M1 · Safe & correct
+## M0 · Foundation
 
-| ID | Item | Priority | Status | Tested | Deployed | Notes |
-|---|---|---|---|---|---|---|
-| C1 | Server-side pricing + price snapshot | Critical | Proposed | — | — | |
-| C2 | Secure expiring order links; unlimited repeat orders | Critical | Proposed | — | — | Changes customer URL format (`/order/:phone` → `/o/:token`) |
-| C3 | Twilio signature validation | Critical | Proposed | — | — | Needs `PUBLIC_BASE_URL` env |
-| C4 | Idempotent Tally send (atomic claim, failed state) | Critical | Proposed | — | — | |
-| C5 | XML escaping | Critical | Proposed | — | — | |
-| C6 | Patch vulnerable dependencies | Critical | Proposed | — | — | Baseline: BE 11 (2 crit), FE 5 (4 high) |
-| C7 | Production build served by Express | Critical | Proposed | — | — | |
-| C8 | Test harness + first tests | Critical | Proposed | — | — | Baseline: 0 tests |
-| H1 | Working dev setup + env validation | High | Proposed | — | — | Both launch configs fail today |
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| F-01 | npm workspaces, TS strict (type stripping), ESLint + Prettier, `node:test`, Vitest, CI workflow | MUST | Tested | `npm run check` green; `.github/workflows/ci.yml` committed (not run on GitHub: not pushed) |
+| F-02 | `config.ts`: Zod env, fail fast listing all problems, `.env` resolved from repo root | MUST | Tested | `apps/api/test/config.test.ts` (8 tests) |
+| F-03 | pino logger, PII masking, secret redaction | MUST | Tested | `packages/core/test/phone.test.ts` (mask), logger wired in `app.ts`; URL token scrubbing |
+| F-04 | Error model `{error:{code,message,issues?}}`, generic 5xx with requestId | MUST | Tested | `apps/api/test/errors.test.ts` (Zod issues present: legacy B5 fixed; 500 hides message: B6 fixed) |
+| F-05 | `.claude/launch.json` fixed (demo, api, web) | MUST | Tested | `demo` config boots on :4000 via `node tools/demo.ts` |
+| F-06 | App shells boot (api, web, bridge, fake-tally) | MUST | Tested | `apps/api/test/health.test.ts`; `vite build`; fake-tally test |
+| F-07 | `npm run demo` skeleton: memory Mongo + fake Tally + serves built web | MUST | Tested | Manual run 2026-11-20: `/ready` → `{"status":"ready","db":true}`, `/admin` serves index.html |
+| F-08 | Audit docs imported | MUST | Tested | commit `8df3a6f` |
+| F-09 | `/health` liveness, `/ready` 503 when DB down, exit on boot DB failure | MUST | Tested | `health.test.ts` "/ready is 503 when the db is down" (legacy H8 fixed) |
 
-## Milestone M2 · Operable
+## M1 · Domain packages
 
-| ID | Item | Priority | Status | Tested | Deployed | Notes |
-|---|---|---|---|---|---|---|
-| H2 | Configurable Tally settings | High | Proposed | — | — | |
-| H3 | IGST support | High | Proposed | — | — | |
-| H4 | Order lifecycle + XML download | High | Proposed | — | — | |
-| H5 | Customer & catalog management | High | Proposed | — | — | |
-| H6 | Order model hardening + indexes | High | Proposed | — | — | Must keep existing orders readable |
-| H7 | Backend structure (`app.js`, routes, services) | High | Proposed | — | — | |
-| H8 | Health/readiness, errors, validation details | High | Proposed | — | — | |
-| H9 | Sequential voucher numbers | High | Proposed | — | — | |
-| H11 | WhatsApp status notifications | High | Proposed | — | — | |
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| D-01 | `core/money`: paise, parse decimal strings, half-away rounding, INR format | MUST | Proposed | |
+| D-02 | `core/tax`: CGST/SGST/IGST, exclusive/inclusive, line discount, round-off | MUST | Proposed | |
+| D-03 | `core/gstin`: format, state code table, mod-36 check digit | MUST | Proposed | |
+| D-04 | `core/phone`: E.164, masking | MUST | Tested | `phone.test.ts` 21 tests, 100% lines |
+| D-05 | `core/dates`: IST business date, FY label, due dates, quiet hours | MUST | Proposed | |
+| D-06 | `core/pricing`: resolution order, MOQ/step/max/active/OOS, min order value, quote + fingerprint | MUST | Proposed | |
+| D-07 | `core/orders`: status, sync, fulfilment state machines | MUST | Proposed | |
+| D-08 | `core/permissions`: roles × permissions matrix | MUST | Proposed | |
+| D-09 | `core/numbering`: `{prefix}/{fy}/{seq:0000}`, ≤16 chars, allowed chars | MUST | Proposed | |
+| D-10 | `core/invoice`: invoice model from snapshot, amount in words (Indian) | MUST | Proposed | |
+| D-11 | `core/receivables`: balance, FIFO allocation, ageing buckets | MUST | Proposed | |
+| D-12 | `core/upi`: `upi://pay` link builder | MUST | Proposed | |
+| D-13 | `core/parser`: text-order parser (Hinglish numbers, packs, aliases, fuzzy, history ties), ≥40 messages | MUST | Proposed | |
+| D-14 | Invariants with seeded PRNG: debit == credit, CGST == SGST, \|round-off\| ≤ 50 | MUST | Proposed | |
+| T-01 | `tally`: sales voucher builder (proven shape, escaping, ledgers from settings, discount, round-off, IGST, bill-wise) | MUST | Proposed | |
+| T-02 | `tally`: receipt voucher builder | MUST | Proposed | |
+| T-03 | `tally`: export queries (voucher exists; masters) | MUST | Proposed | masters = SHOULD |
+| T-04 | `tally`: tolerant response parser + plain-language hints | MUST | Proposed | |
+| T-05 | `docs/tally-samples/*.xml` for owner import | MUST | Proposed | |
+| W-01 | `whatsapp`: provider interface | MUST | Proposed | |
+| W-02 | `whatsapp`: Meta Cloud API client (verify, signature, send*, parse, error mapping) | MUST | Proposed | |
+| W-03 | `whatsapp`: simulator | MUST | Proposed | |
 
-## Milestone M3 · Polished
+## M2 · API & data
 
-| ID | Item | Priority | Status | Tested | Deployed | Notes |
-|---|---|---|---|---|---|---|
-| M1 | Design system & brand | Medium | Proposed | — | — | Brand name needed from owner |
-| M2 | Responsive admin | Medium | Proposed | — | — | |
-| M3 | Accessibility | Medium | Proposed | — | — | |
-| M4 | Customer order UX | Medium | Proposed | — | — | |
-| M5 | Admin order UX | Medium | Proposed | — | — | |
-| M6 | Frontend architecture | Medium | Proposed | — | — | |
-| M7 | Money in paise | Medium | Proposed | — | — | |
-| M8 | Phone normalization | Medium | Proposed | — | — | |
-| M9 | Request logging, PII masking | Medium | Proposed | — | — | |
-| M10 | Security headers / limits | Medium | Proposed | — | — | |
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| A-01 | Repositories + indexes on every query path | MUST | Proposed | |
+| A-02 | Settings document (defaults, validation, owner-only edit) | MUST | Proposed | |
+| A-03 | Staff auth: scrypt, sessions (TTL, idle 12 h, absolute 7 d, rotate, revoke), login throttle with backoff | MUST | Proposed | |
+| A-04 | Roles × routes permission matrix, table-driven test | MUST | Proposed | |
+| A-05 | CSRF: Origin check + `X-Requested-With: tally-app` | MUST | Proposed | |
+| A-06 | helmet CSP/HSTS, 100 kB JSON limit, trust proxy, rate limits | MUST | Proposed | |
+| A-07 | Customers CRUD (multi-phone, GSTIN, state, credit, salesman) | MUST | Proposed | |
+| A-08 | Catalog: items + categories | MUST | Proposed | |
+| A-09 | Price lists + customer-specific prices | MUST | Proposed | |
+| A-10 | Pending registrations | MUST | Proposed | |
+| A-11 | Order links (hashed, 7 d, single exchange) + customer sessions | MUST | Proposed | |
+| A-12 | `POST /quote` | MUST | Proposed | |
+| A-13 | Customer order submit: server re-price, 409 on change, idempotency key | MUST | Proposed | |
+| A-14 | Staff/salesman create order for a customer; auto-approve setting | MUST | Proposed | |
+| A-15 | Edit while placed (diff stored) | MUST | Proposed | |
+| A-16 | Approve: invoice number at approval (atomic per-FY counter, transaction) | MUST | Proposed | |
+| A-17 | Reject (reason) / cancel (customer while placed; staff before sync) | MUST | Proposed | |
+| A-18 | Fulfilment: packed / dispatched / delivered (+ cash collected) | SHOULD | Proposed | |
+| A-19 | Invoice HTML (GST particulars, print CSS) | MUST | Proposed | |
+| A-20 | Invoice PDF (Noto Sans, ₹) | SHOULD | Proposed | |
+| A-21 | Receipts (modes, allocation oldest-first, per-FY numbering) | MUST | Proposed | |
+| A-22 | Balances + ageing | MUST | Proposed | |
+| A-23 | Adjustments (manager+, reason, audited) | MUST | Proposed | |
+| A-24 | "I've paid" → pending receipt → staff confirm | MUST | Proposed | |
+| A-25 | Append-only audit log | MUST | Proposed | |
+| A-26 | CSV import/export (customers, items) | MUST | Proposed | |
+| A-27 | `tools/migrate-legacy.ts` (dry-run default, idempotent, fixtures only) | MUST | Proposed | |
+| A-28 | `tools/create-user.ts` | MUST | Proposed | |
+| A-29 | Scheduler with Mongo lease lock | MUST | Proposed | |
+| A-30 | API coverage ≥ 80% | MUST | Proposed | |
 
-## Milestone M4 · Launched
+## M3 · Accounting sync
 
-| ID | Item | Priority | Status | Tested | Deployed | Notes |
-|---|---|---|---|---|---|---|
-| H10 | Rate limiting behind proxy | High | Proposed | — | — | Hop count depends on host |
-| H12 | Privacy cleanup (data + logs; history if public) | High | Proposed | — | — | History rewrite needs approval |
-| H13 | README + CI | High | Proposed | — | — | |
-| H14 | Production WhatsApp sender | High | Blocked | — | — | Needs owner decision + accounts |
-| F1 | Tally Bridge agent | Future → High if Option B | Blocked | — | — | Needs deployment decision |
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| S-01 | Connector interface; Tally + None implementations | MUST | Proposed | |
+| S-02 | Outbox jobs (sales on approve, receipt on confirm) | MUST | Proposed | |
+| S-03 | Bridge API: key (hashed, rotate), heartbeat, claim (lease), report | MUST | Proposed | |
+| S-04 | `apps/bridge` agent (no deps beyond Node + packages/tally) | MUST | Proposed | |
+| S-05 | Direct transport (same loop in-process) | MUST | Proposed | |
+| S-06 | Fake Tally: masters validation, debit==credit, export answers, offline/slow/crash-after-accept | MUST | Proposed | |
+| S-07 | Lease expiry → `unknown` → existence check; manual resolve (audited) | MUST | Proposed | |
+| S-08 | Master check (ledgers, stock items, units) shown before approval | SHOULD | Proposed | |
+| S-09 | XML download per job | MUST | Proposed | |
+| S-10 | Sync status (bridge heartbeat, queue, failures with hints) | MUST | Proposed | |
+| S-11 | Concurrency: parallel approve/claim → exactly one voucher | MUST | Proposed | |
+| S-12 | Bill-wise allocations (sales New Ref, receipt Agst Ref) | SHOULD | Proposed | |
 
-## Low / Future
+## M4 · WhatsApp
 
-| ID | Item | Status |
-|---|---|---|
-| L1–L5 | Cleanup, branch pruning, formatting, dark mode, PWA | Proposed |
-| F2–F8 | Tally master sync, reorder, LLM ordering, credit checks, roles, dashboard, SaaS | Idea |
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| WA-01 | Webhook: GET verify, POST raw body + signature (403), 200 fast | MUST | Proposed | |
+| WA-02 | Idempotent on message id | MUST | Proposed | |
+| WA-03 | Delivery statuses → notification timeline | MUST | Proposed | |
+| WA-04 | Menu (list/buttons) + keywords | MUST | Proposed | |
+| WA-05 | New order → CTA URL link | MUST | Proposed | |
+| WA-06 | Repeat last order (current prices, confirm within 30 min) | MUST | Proposed | |
+| WA-07 | Order status | MUST | Proposed | |
+| WA-08 | My balance + Pay now | MUST | Proposed | |
+| WA-09 | Talk to us → staff alert | MUST | Proposed | |
+| WA-10 | Free text → parser → "I understood" + pre-filled cart link (never auto-place) | MUST | Proposed | |
+| WA-11 | Unregistered → pending registration | MUST | Proposed | |
+| WA-12 | STOP / START opt-out | MUST | Proposed | |
+| WA-13 | 24 h window; templates outside it; "not sent" recorded | MUST | Proposed | |
+| WA-14 | Customer + staff notifications | MUST | Proposed | |
+| WA-15 | Invoice document send | MUST | Proposed | |
+| WA-16 | Payment reminders (caps, quiet hours, opt-out) | SHOULD | Proposed | |
+| WA-17 | Voice note → "please type" | MUST | Proposed | |
+| WA-18 | Twilio fallback adapter | COULD | Proposed | |
+| WA-19 | LLM `OrderParser` (mocked tests only) | COULD | Proposed | |
+| WA-20 | `TranscriptionProvider` (mocked tests only) | COULD | Proposed | |
+
+## M5 · Customer web
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| CW-01 | Router, API client, design tokens, shared components | MUST | Proposed | |
+| CW-02 | Link exchange `/o/:token` (crawler-safe) | MUST | Proposed | |
+| CW-03 | Shop: search, categories, usual items, item rows, stepper (MOQ/step) | MUST | Proposed | |
+| CW-04 | Sticky cart bar with server quote (provisional estimate) | MUST | Proposed | |
+| CW-05 | Review sheet, 409 "Prices changed", idempotent place order | MUST | Proposed | |
+| CW-06 | Confirmation | MUST | Proposed | |
+| CW-07 | My orders, detail + timeline, invoice view/PDF, reorder, cancel | MUST | Proposed | |
+| CW-08 | Account: balance + ageing, invoices, receipts, Pay (UPI/QR), "I've paid" | MUST | Proposed | |
+| CW-09 | States: skeleton, empty, offline banner, expired session | MUST | Proposed | |
+| CW-10 | Initial JS ≤ 100 kB gzip | MUST | Proposed | |
+| CW-11 | Vitest: stepper, cart/409, orders, account/pay | MUST | Proposed | |
+| CW-12 | Browser-verified at 375 / 768 / 1280 | MUST | Proposed | |
+
+## M6 · Admin web
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| AW-01 | Login | MUST | Proposed | |
+| AW-02 | Inbox dashboard | MUST | Proposed | |
+| AW-03 | Orders list: tabs, search, filters, cursor pagination, bulk approve | MUST | Proposed | |
+| AW-04 | Order detail + actions + timeline | MUST | Proposed | |
+| AW-05 | New order for a customer | MUST | Proposed | |
+| AW-06 | Collections (balances, overdue, pending, record receipt, reminder, statement, adjustments) | MUST | Proposed | |
+| AW-07 | Customers (+ detail, send link, CSV) | MUST | Proposed | |
+| AW-08 | Catalog (+ categories, CSV, inline toggles) | MUST | Proposed | |
+| AW-09 | Price lists grid | MUST | Proposed | |
+| AW-10 | Settings (all sections) | MUST | Proposed | |
+| AW-11 | Users (owner) | MUST | Proposed | |
+| AW-12 | Accounting sync page | MUST | Proposed | |
+| AW-13 | Picking summary + print | MUST | Proposed | |
+| AW-14 | Slip print, statements | MUST | Proposed | |
+| AW-15 | Audit log (owner) | MUST | Proposed | |
+| AW-16 | WhatsApp simulator page (demo/dev only) | MUST | Proposed | |
+| AW-17 | Pending registrations | MUST | Proposed | |
+| AW-18 | Responsive to 375 px; keyboard paths | MUST | Proposed | |
+| AW-19 | Vitest: order detail, receipt actions | MUST | Proposed | |
+| AW-20 | Browser-verified | MUST | Proposed | |
+| AW-21 | Admin dark theme | COULD | Proposed | |
+
+## M7 · Parity & legacy removal
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| P-01 | Parity checklist (every legacy capability exists) | MUST | Proposed | |
+| P-02 | Delete `backend/`, `frontend/`; fictional demo data only | MUST | Proposed | |
+
+## M8 · Polish & accessibility
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| Q-01 | Design-consistency pass | MUST | Proposed | |
+| Q-02 | Accessibility fixes (focus, labels, aria-live, contrast, reduced motion) | MUST | Proposed | |
+| Q-03 | Lighthouse a11y ≥ 90 on shop, orders, account (scores reported) | MUST | Proposed | |
+| Q-04 | Perf fixture 500 items / 200 customers / 5,000 orders (timings reported) | MUST | Proposed | |
+| Q-05 | Print styles: invoice A4 + narrow, slip, picking, statement | MUST | Proposed | |
+| Q-06 | Copy review | MUST | Proposed | |
+
+## M9 · Production readiness
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| R-01 | Multi-stage Dockerfile (api + built web) | MUST | Proposed | |
+| R-02 | Example `render.yaml` | MUST | Proposed | |
+| R-03 | Bridge packaging + Windows service instructions | MUST | Proposed | |
+| R-04 | `npm audit` 0 vulnerabilities | MUST | Proposed | |
+| R-05 | Security review against `docs/SECURITY.md` | MUST | Proposed | |
+| R-06 | Docs (§15) complete and truthful | MUST | Proposed | |
+| R-07 | Final screenshots | MUST | Proposed | |
+| R-08 | `docs/FINAL_STATUS.md` | MUST | Proposed | |
+
+## Legacy audit IDs → rebuild IDs
+
+| Audit | Rebuild |
+|---|---|
+| C1 client pricing | D-06, A-12, A-13 |
+| C2 guessable links | A-11, CW-02 |
+| S4 lockout | A-11, A-13 (unlimited orders, idempotency) |
+| C3 unsigned webhook | W-02, WA-01 |
+| C4 duplicate vouchers | S-02, S-03, S-07, S-11 |
+| C5 XML escaping | T-01, T-02 |
+| C6 advisories | R-04 |
+| C7 dev server exposed | F-07, R-01 (Express serves the build) |
+| C8 no tests | every row's evidence |
+| H1 env / launch | F-02, F-05 |
+| H2/H3 hardcoded Tally, no IGST | A-02, D-02, T-01 |
+| H8 health / hangs / leaks / Zod details | F-04, F-09 |
+| H9 voucher numbers | D-09, A-16 |
+| B10 trust proxy | A-06 |
+| H12 real phones in repo/logs | F-03, P-02 |
+| UI findings | CW-*, AW-*, Q-* |
 
 ## Verification log
 
 | Date | What was checked | Result |
 |---|---|---|
-| 2026-11-20 | Frontend lint / build | Pass / pass (281 kB JS) |
-| 2026-11-20 | Backend tests | None exist |
-| 2026-11-20 | `npm audit` both apps | 16 advisories (2 critical) |
-| 2026-11-20 | Launch configs | Both broken (no `.env`; Vite 404) |
-| 2026-11-20 | MongoDB Atlas from this machine | Refused — IP not on allowlist |
-| 2026-11-20 | Unsigned Twilio webhook | Accepted (vulnerable) |
-| 2026-03-29 | (from `backend/logs/app.log`) Tally push | 3 vouchers created, 0 errors |
+| 2026-11-20 | `npm install` (new workspaces) | 0 vulnerabilities |
+| 2026-11-20 | `npm run check` (M0) | green |
+| 2026-11-20 | `npm run demo` skeleton | boots; `/ready` 200; web served from API |
+| 2026-11-20 | (legacy baseline) Frontend lint / build | Pass / pass (281 kB JS) |
+| 2026-11-20 | (legacy baseline) `npm audit` both apps | 16 advisories (2 critical) |
+| 2026-03-29 | (legacy, from `backend/logs/app.log`) Tally push | 3 vouchers created, 0 errors |
