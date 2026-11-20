@@ -26,28 +26,28 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| D-01 | `core/money`: paise, parse decimal strings, half-away rounding, INR format | MUST | Proposed | |
-| D-02 | `core/tax`: CGST/SGST/IGST, exclusive/inclusive, line discount, round-off | MUST | Proposed | |
-| D-03 | `core/gstin`: format, state code table, mod-36 check digit | MUST | Proposed | |
+| D-01 | `core/money`: paise, parse decimal strings, half-away rounding, INR format | MUST | Tested | `money.test.ts`: `parseRupees("1.005")` = 101 while `Math.round(1.005*100)` = 100 on this machine |
+| D-02 | `core/tax`: CGST/SGST/IGST, exclusive/inclusive, line discount, round-off | MUST | Tested | `tax.test.ts` (inclusive odd paisa → CGST documented in `tax.ts`) |
+| D-03 | `core/gstin`: format, state code table, mod-36 check digit | MUST | Tested | 3 real public GSTINs validate; 8 invalid cases (`gstin-dates.test.ts`) |
 | D-04 | `core/phone`: E.164, masking | MUST | Tested | `phone.test.ts` 21 tests, 100% lines |
-| D-05 | `core/dates`: IST business date, FY label, due dates, quiet hours | MUST | Proposed | |
-| D-06 | `core/pricing`: resolution order, MOQ/step/max/active/OOS, min order value, quote + fingerprint | MUST | Proposed | |
-| D-07 | `core/orders`: status, sync, fulfilment state machines | MUST | Proposed | |
-| D-08 | `core/permissions`: roles × permissions matrix | MUST | Proposed | |
-| D-09 | `core/numbering`: `{prefix}/{fy}/{seq:0000}`, ≤16 chars, allowed chars | MUST | Proposed | |
-| D-10 | `core/invoice`: invoice model from snapshot, amount in words (Indian) | MUST | Proposed | |
-| D-11 | `core/receivables`: balance, FIFO allocation, ageing buckets | MUST | Proposed | |
-| D-12 | `core/upi`: `upi://pay` link builder | MUST | Proposed | |
-| D-13 | `core/parser`: text-order parser (Hinglish numbers, packs, aliases, fuzzy, history ties), ≥40 messages | MUST | Proposed | |
-| D-14 | Invariants with seeded PRNG: debit == credit, CGST == SGST, \|round-off\| ≤ 50 | MUST | Proposed | |
-| T-01 | `tally`: sales voucher builder (proven shape, escaping, ledgers from settings, discount, round-off, IGST, bill-wise) | MUST | Proposed | |
-| T-02 | `tally`: receipt voucher builder | MUST | Proposed | |
-| T-03 | `tally`: export queries (voucher exists; masters) | MUST | Proposed | masters = SHOULD |
-| T-04 | `tally`: tolerant response parser + plain-language hints | MUST | Proposed | |
-| T-05 | `docs/tally-samples/*.xml` for owner import | MUST | Proposed | |
-| W-01 | `whatsapp`: provider interface | MUST | Proposed | |
-| W-02 | `whatsapp`: Meta Cloud API client (verify, signature, send*, parse, error mapping) | MUST | Proposed | |
-| W-03 | `whatsapp`: simulator | MUST | Proposed | |
+| D-05 | `core/dates`: IST business date, FY label, due dates, quiet hours | MUST | Tested | 23:30 IST 31 Mar → FY 2025-26; 00:30 IST 1 Apr (still 31 Mar UTC) → 2026-27 |
+| D-06 | `core/pricing`: resolution order, MOQ/step/max/active/OOS, min order value, quote + fingerprint | MUST | Tested | `pricing.test.ts` (client discount ignored without permission; diffQuotes for 409) |
+| D-07 | `core/orders`: status, sync, fulfilment state machines | MUST | Tested | `lifecycle.test.ts`: every from×to pair for status and sync |
+| D-08 | `core/permissions`: roles × permissions matrix | MUST | Tested | `lifecycle.test.ts` (route × role table test follows in M2) |
+| D-09 | `core/numbering`: `{prefix}/{fy}/{seq:0000}`, ≤16 chars, allowed chars | MUST | Tested | `documents.test.ts` (format must include {fy}; validated with a 5-digit sequence) |
+| D-10 | `core/invoice`: invoice model from snapshot, amount in words (Indian) | MUST | Tested | `documents.test.ts` (tally copy / none final / e-invoice "Order confirmation") |
+| D-11 | `core/receivables`: balance, FIFO allocation, ageing buckets | MUST | Tested | `receivables.test.ts` |
+| D-12 | `core/upi`: `upi://pay` link builder | MUST | Tested | `documents.test.ts` (encodes `@ / & =`) |
+| D-13 | `core/parser`: text-order parser (Hinglish numbers, packs, aliases, fuzzy, history ties), ≥40 messages | MUST | Tested | `parser.test.ts`: 48-message table + uncertainty cases. Note: *sawa/paune N* use the linguistic meaning (N ± ¼; ×1.25/×0.75 for sau) |
+| D-14 | Invariants with seeded PRNG: debit == credit, CGST == SGST, \|round-off\| ≤ 50 | MUST | Tested | 5,000 random carts (`tax.test.ts`) + 2,000 random vouchers whose XML amounts sum to 0 (`vouchers.test.ts`) |
+| T-01 | `tally`: sales voucher builder (proven shape, escaping, ledgers from settings, discount, round-off, IGST, bill-wise) | MUST | Tested — new elements need owner verification | 11 XML snapshots; proven shape unchanged except added `NARRATION`; sign convention switch (ADR 0013) |
+| T-02 | `tally`: receipt voucher builder | MUST | Tested — needs owner verification | 4 snapshots (cash, UPI bill-wise, cheque, tally-export signs) |
+| T-03 | `tally`: export queries (voucher exists; masters; outstanding) | MUST | Tested — needs owner verification | snapshots `query-*.xml` |
+| T-04 | `tally`: tolerant response parser + plain-language hints | MUST | Tested | `response.test.ts` (CRLF, IMPORTRESULT shape, never throws, 10 hint patterns) |
+| T-05 | `docs/tally-samples/*.xml` for owner import | MUST | Tested | 20 files + README with import steps and a verification table |
+| W-01 | `whatsapp`: provider interface | MUST | Tested | `types.ts`; limits validated (≤3 buttons, ≤10 rows) |
+| W-02 | `whatsapp`: Meta Cloud API client (verify, signature, send*, parse, error mapping) | MUST | Tested — live API needs owner verification | signature valid/tampered/wrong secret; handshake; text/interactive/audio/status parsing; payloads via mocked fetch. Graph default v26.0 (Meta docs, checked 2026-11-20) |
+| W-03 | `whatsapp`: simulator | MUST | Tested | emits signed Meta-shaped webhooks; emulates the 24 h window (131047) |
 
 ## M2 · API & data
 
@@ -228,6 +228,7 @@ Last updated: 2026-11-20
 | 2026-11-20 | `npm install` (new workspaces) | 0 vulnerabilities |
 | 2026-11-20 | `npm run check` (M0) | green |
 | 2026-11-20 | `npm run demo` skeleton | boots; `/ready` 200; web served from API |
+| 2026-11-20 | M1 package tests | core 306 tests (99.5% lines), tally 60 (100%), whatsapp 35 (100%) |
 | 2026-11-20 | (legacy baseline) Frontend lint / build | Pass / pass (281 kB JS) |
 | 2026-11-20 | (legacy baseline) `npm audit` both apps | 16 advisories (2 critical) |
 | 2026-03-29 | (legacy, from `backend/logs/app.log`) Tally push | 3 vouchers created, 0 errors |

@@ -49,7 +49,7 @@ const EnvSchema = z
     WHATSAPP_GRAPH_VERSION: z
       .string()
       .regex(/^v\d+\.\d+$/)
-      .default("v24.0"),
+      .default("v26.0"),
     WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
     WHATSAPP_ACCESS_TOKEN: z.string().optional(),
     WHATSAPP_APP_SECRET: z.string().optional(),
