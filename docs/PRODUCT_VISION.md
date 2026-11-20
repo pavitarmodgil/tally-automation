@@ -1,68 +1,63 @@
-# Product Vision — Tally Automation
+# Product vision: Tally Automation
 
-> Status: **proposal**. Items marked ❓ need the owner's decision before implementation.
+> Updated 2026-11-20. v1 is built (see the status column); the decisions marked ❓ are still the owner's.
 
 ## Problem
 
-Small Indian distributors take most B2B orders over WhatsApp — free-text messages, voice notes, photos of handwritten lists — and then an accountant re-keys each order into TallyPrime as a Sales voucher. That double entry is slow, error-prone (wrong rate, wrong GST, wrong party ledger), and happens after hours because orders arrive all day.
+Small Indian distributors take most B2B orders over WhatsApp: free-text messages, voice notes, photos of handwritten lists. An accountant then re-keys each order into TallyPrime as a Sales voucher. That double entry is slow and error-prone (wrong rate, wrong GST, wrong party), and it happens after hours because orders arrive all day. Collections are chased by phone, with no shared view of who owes what.
 
-## Solution (one sentence)
+## Solution in one sentence
 
-**Orders that start on WhatsApp land in Tally as correct, GST-split Sales vouchers with one click — and customers can reorder in seconds.**
+**Own the front office, connect to the books:** orders that start on WhatsApp become server-priced, GST-correct invoices that land in Tally exactly once, and customers can reorder, see their balance and pay in seconds.
 
-## Target users
+## Users
 
-1. **Primary — distributor owner/accountant.** Already uses TallyPrime, already lives on WhatsApp, not technical. Wants fewer typing errors and same-day billing.
-2. **Secondary — retail customer.** Orders weekly from a phone, mostly the same items. Wants a fast, predictable way to order and confirmation that it was received.
+1. **Primary: distributor owner and staff.** Already on TallyPrime and WhatsApp, not technical. They want fewer typing errors, same-day billing, and to know who owes what.
+2. **Secondary: retail customer.** Orders weekly from a phone, mostly the same items. They want a fast, predictable way to order, confirmation, and their invoices and balance in one place.
 
-## Why this can be genuinely useful
+## Principles (kept from the proposal and enforced in code)
 
-- TallyPrime is the default accounting package for Indian SMEs, and WhatsApp is the default ordering channel. The gap between them is real and manual.
-- The hard, unglamorous part — Tally voucher XML that Tally actually accepts, with GST maths that balances to the paisa — is already working in this codebase.
-- The scope is small enough to finish and run for one real business, which is worth more on a résumé than a large unfinished platform.
-
-## Product principles
-
-1. **Tally is the source of truth for accounting.** The app never computes anything Tally will later disagree with; it sends exact amounts and stores what Tally replied.
+1. **Tally is the books.** The app sends exact, frozen amounts and never rebuilds accounting (no GST returns, IRN, e-way bills, inventory valuation).
 2. **The server decides prices.** Customers choose items and quantities, never amounts.
-3. **Nothing reaches the books without a human approving it** (admin review step stays).
-4. **Mobile-first for customers, desk-first for the admin.**
-5. **Works when the Tally PC is off.** Customers can always order; syncing to Tally can wait.
+3. **A human approves what reaches the books.** Staff orders can auto-approve (a setting); customer orders are reviewed.
+4. **Mobile-first for customers, desk-first for staff.**
+5. **Works when the Tally PC is off.** Customers can always order; vouchers sync later.
+6. **Accounting is a connector.** With mode `none`, the app works without Tally.
 
-## v1.0 — "launchable for one real distributor"
+## v1: "launchable for one real distributor"
 
-| Capability | Today | v1.0 |
+| Capability | Prototype | v1 (built) |
 |---|---|---|
-| WhatsApp "order" → link | ✅ (spoofable, sandbox) | Signed webhook, secure single-use link that expires |
-| Customer order form | ✅ (client-side prices) | Server-priced, review step, confirmation with order number |
-| Repeat ordering | ❌ locked after first order | Unlimited orders; "repeat last order" shortcut |
-| Admin order queue | ✅ list + send | Search/filter, detail view with GST breakdown, reject/cancel, retry, XML download |
-| Customers & catalog | JSON + seed script | Admin CRUD (and later: import from Tally) |
-| Tally push | ✅ hardcoded company/ledgers/date | Configurable company, ledgers, voucher date, IGST, idempotent (no duplicates) |
-| Customer notification | ❌ | WhatsApp message when order is accepted / invoiced |
-| Hosting | Dev server via ngrok | Production build on a real host + secure Tally connection |
-| Quality | No tests | Unit + API tests in CI, audited dependencies |
+| WhatsApp | Twilio sandbox, unsigned, "order" keyword only | Meta Cloud API, signed webhook, menu + keywords + Hinglish free-text parsing into a pre-filled cart, repeat last order, status, balance, opt-out, 24 h window with templates, delivery statuses |
+| Customer ordering | Phone number in the URL, client prices, one order ever | Single-exchange links → sessions, server pricing with 409 on change, idempotent submit, unlimited orders, reorder, cancel while pending |
+| Invoicing | `TA-<id>` voucher number | GST-compliant numbering per FY, gapless, at approval; A4 + thermal invoice; PDF with ₹ |
+| Admin | Order list + "Send to Tally" | Inbox, orders with search/filters/bulk approve, edits, reject reasons, fulfilment, picking, slips, collections, customers, catalog, price lists, settings, users, audit log, simulator |
+| Tally | Hardcoded company/ledgers/date, CGST/SGST only, could duplicate | Configurable ledgers, IGST, round-off, bill-wise, receipts, name checks before approval, outbox + bridge with exactly-once posting |
+| Payments | — | Balances and ageing, UPI pay link + QR, "I've paid" with UTR, receipts allocated oldest-first, reminders |
+| Hosting | Vite dev server via ngrok | Production build served by the API; Dockerfile; bridge for the Tally PC (not deployed) |
+| Quality | No tests | 526 tests, coverage gates, CI, Lighthouse a11y 100, 0 audit findings |
 
-## Differentiators worth building after v1.0 (in order)
+## After v1 (in order of value)
 
-1. **Reorder in one tap** — retail orders repeat; this is the retention feature.
-2. **Sync masters from Tally** — pull stock items, rates and ledgers from Tally instead of maintaining a second catalog.
-3. **Free-text order parsing** — a customer types "10 kulfi, 5 fries" on WhatsApp; an LLM, constrained to the catalog, turns it into a draft cart the customer confirms. Genuinely useful because that is how customers already order. Only after the core is solid.
-4. **Customer-aware data from Tally** — outstanding balance, credit limit warnings before accepting an order.
+1. **Payment gateway** (UPI collect/intent with webhooks) to replace "I've paid" claims (ADR 0007).
+2. **Masters from Tally:** import stock items, rates and ledgers instead of keeping a second catalog. The bridge already reads master names.
+3. **LLM order parsing** behind the existing parser interface, for messages the rules can't read (ADR 0010). Voice-note transcription after that.
+4. **Hindi UI** and other languages. The texts are already centralised.
+5. **WhatsApp Flows / catalog** messages.
+6. **GSP / e-invoice integration** for businesses above the threshold.
+7. **Other books:** Busy, Marg, Zoho Books exports through the same connector interface.
 
 ## Non-goals (for now)
 
-- Becoming an accounting system or replacing Tally.
-- Payments collection.
-- Multi-tenant SaaS for many distributors (possible future; see roadmap "Future Scope").
+- Replacing Tally or doing GST compliance.
+- Multi-tenant SaaS for many distributors (the data model is single-business).
 
-## Open decisions ❓
+## Decisions
 
-1. **Who is the first real user?** Is there a real distributor (the sample data includes "RS Bakers") who would use v1.0, or is this primarily a portfolio piece? This decides how much to invest in WhatsApp production approval and on-site setup.
-2. **Deployment architecture** — keep everything on the Tally PC behind a tunnel, or move to cloud hosting plus a small "Tally Bridge" agent on the Tally PC (recommended; see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)).
-3. **Brand name** for the customer-facing pages (replace "Architectural Wholesale").
-4. **Public repository?** Making the repo public for the portfolio requires scrubbing real phone numbers from `backend/data/customers.json` **and git history** first.
-
-## Possible monetization (if it grows)
-
-Per-distributor monthly subscription with setup fee; WhatsApp conversation costs passed through. Only relevant once more than one distributor uses it — not a v1.0 concern.
+| Decision | Status |
+|---|---|
+| Deployment architecture | Recommended and built: cloud app + Tally Bridge. Choosing the host is the owner's ❓ |
+| Brand name on customer pages | Comes from Settings → Business (the template name "Architectural Wholesale" is gone) |
+| Public repository | ❓ Real phone numbers remain in **git history**; a history rewrite needs the owner's approval |
+| First real user | ❓ The owner's call; `docs/OWNER_CHECKLIST.md` is the go-live path |
+| WhatsApp number | ❓ Coexistence check before migrating an existing Business-app number (`docs/WHATSAPP.md`) |

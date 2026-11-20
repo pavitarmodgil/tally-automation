@@ -39,7 +39,8 @@ RUN npm run build -w @tally/web
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=4000 \
-    HOST=0.0.0.0
+    HOST=0.0.0.0 \
+    MONGOMS_DISABLE_POSTINSTALL=1
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/

@@ -2,8 +2,84 @@
 
 > Created 2026-11-20 from [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md). Live status is tracked in [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 >
-> **Status values:** Proposed → Implemented → Tested → Deployed. Nothing below is implemented yet.
+> **Status values:** Proposed → Implemented → Tested → Deployed.
+>
+> **Update 2026-11-20 (end of the v1 rebuild):** the rebuild used its own IDs (F-, D-, T-, W-, A-, S-, WA-, CW-, AW-, P-, Q-, R- in the tracker). The first table maps every item below to them. The original proposal is kept unchanged under "Original proposal" as a record.
 > **Effort:** S ≈ under 2 h · M ≈ half a day · L ≈ 1–2 days.
+
+## Status after the v1 rebuild
+
+"Tested" means the tracker row has test or browser evidence. Nothing is **Deployed**.
+
+| Old ID | Item | Rebuild IDs | Status |
+|---|---|---|---|
+| C1 | Server-side pricing | D-06, A-12, A-13 | Tested |
+| C2 | Secure, expiring order links | A-11, CW-02 | Tested |
+| C3 | Verify webhook signatures | W-02, WA-01 (Meta replaces Twilio, ADR 0006) | Tested |
+| C4 | No duplicate vouchers | S-02, S-03, S-07, S-11 | Tested |
+| C5 | Escape XML | T-01, T-02 | Tested |
+| C6 | Patch vulnerable dependencies | R-04 | Tested (0 advisories) |
+| C7 | No public dev server | F-07, R-01 | Tested; the Docker image needs owner verification |
+| C8 | Test harness | F-01 and every row | Tested (526 tests, CI) |
+| H1 | Working local setup | F-02, F-05, F-07 (`npm run demo`) | Tested |
+| H2 | Configurable Tally settings | A-02, T-01 | Tested |
+| H3 | IGST | D-02, T-01 | Tested |
+| H4 | Full order lifecycle + recovery | D-07, A-15–A-18, S-07 | Tested |
+| H5 | Admin customers and catalog | A-07–A-10, AW-07–AW-09 | Tested |
+| H6 | Order data model hardening | A-13 (pricing snapshot), ADR 0014 | Tested |
+| H7 | Backend structure | F-01, `docs/ARCHITECTURE.md` | Tested |
+| H8 | Reliability and errors | F-04, F-09 | Tested |
+| H9 | Sequential voucher numbers | D-09, A-16 | Tested |
+| H10 | Rate limiting behind a proxy | A-06 | Tested |
+| H11 | Tell the customer what happened | WA-13, WA-14, WA-15 | Tested |
+| H12 | Privacy cleanup | F-03, P-02 | Tested in HEAD; **git history is the owner's decision** |
+| H13 | README, docs, CI | F-01, R-06 | Tested |
+| H14 | Production WhatsApp sender | W-02 + `docs/WHATSAPP.md` | Implemented; needs owner setup with Meta |
+| M1 | Design system and brand | CW-01, Q-01 | Tested |
+| M2 | Responsive admin | AW-18 | Tested |
+| M3 | Accessibility | Q-02, Q-03 | Tested (Lighthouse a11y 100) |
+| M4 | Customer order UX | CW-03–CW-09 | Tested |
+| M5 | Admin order UX | AW-03, AW-04 | Tested |
+| M6 | Frontend architecture | CW-01, CW-10 | Tested (84 kB gzip, lazy admin) |
+| M7 | Money in paise | D-01 | Tested |
+| M8 | Phone normalisation | D-04 | Tested |
+| M9 | Request logging | F-03 | Tested |
+| M10 | Security hardening | A-06, F-02 | Tested |
+| L1 | Remove dead files | P-02 (old frontend deleted) | Done |
+| L2 | Prune merged remote branches | — | Not done: needs owner approval (nothing was pushed or deleted) |
+| L3 | Formatting + lint | F-01 | Tested |
+| L4 | Admin dark mode | AW-21 | Deferred (COULD) |
+| L5 | Customer PWA | — | Future |
+| F1 | Tally Bridge agent | S-03, S-04, R-03 | Tested (packaged, end-to-end test) |
+| F2 | Masters from Tally | S-08 reads ledger/stock/unit names to check them | Partly: names are checked, not imported |
+| F3 | One-tap reorder | WA-06, CW-07 | Tested; "usual day" reminders are future |
+| F4 | Free-text ordering | D-13, WA-10 (rule-based parser); WA-19 LLM | Parser tested; LLM deferred (ADR 0010) |
+| F5 | Balance / credit check before accepting | A-22, credit hold | Tested (from the app's own invoices and receipts) |
+| F6 | Users, roles, audit log | A-03, A-04, A-25 | Tested |
+| F7 | Sales dashboard | AW-02 (action inbox + 7-day chart) | Partly; analytics are future |
+| F8 | Multi-tenant SaaS | — | Future |
+
+## Future scope after v1
+
+| Idea | Value | Notes |
+|---|---|---|
+| **Payment gateway** (UPI intent/collect with webhooks) | Paid status without manual UTR checks | ADR 0007: links first, gateway later |
+| **GSP / e-invoice (IRN)** | Required above the e-invoicing threshold | Today: Tally's own e-invoicing, or "Order confirmation" in `none` mode |
+| **Busy, Marg, Zoho Books exports** | Distributors who don't use Tally | The connector interface (S-01) is the extension point |
+| **WhatsApp Flows / catalog messages** | Order without leaving WhatsApp | Meta features; template and approval work |
+| **Hindi UI** (and other languages) | Customers who prefer Hindi | Texts are centralised (`i18n/en.ts`, `TEXTS`) |
+| **Voice-note transcription** | Many customers send voice notes | WA-20 interface planned; today they get "please type" |
+| **LLM order parser** | Messages the rules can't read | Behind the existing parser interface; mocked tests only (WA-19) |
+| Twilio fallback adapter | A second WhatsApp provider | WA-18, deferred |
+| Import masters from Tally | One catalog | Extends S-08 |
+| TOTP two-factor for owners | Account safety | SECURITY.md § Known limits |
+| Sales analytics | By customer, item and week | Beyond the inbox |
+| Customer PWA, admin dark theme | Comfort | L4, L5 |
+| Multi-tenant SaaS | Many distributors | Data model is single-business today |
+
+---
+
+# Original proposal (2026-11-20, before the rebuild)
 
 ## Milestones
 

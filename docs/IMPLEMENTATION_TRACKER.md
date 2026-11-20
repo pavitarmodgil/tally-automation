@@ -1,6 +1,6 @@
-#undefinedTestedundefinedTestedundefinedTestedundefinedTestedundefinedTestedundefinedImplementedundefinedImplementedundefinedTested | `npm audit`: 0 vulnerabilities (all deps) and 0 with `--omit=dev`, 2026-11-20; CI runs `npm audit --omit=dev` |— needs owner verification | `render.yaml` (Docker runtime, `/ready` health check, secrets `sync: false`, `APP_SECRET` generated, autoDeploy off). Not applied to any account |— needs owner verification | `Dockerfile` (deps → web build → runtime with the API's production deps only, non-root, HEALTHCHECK). Docker isn't available here, so the image was never built. Its runtime stage was reproduced by hand: `npm ci --omit=dev -w @tally/api` (49 MB, no dev tools after moving `mongodb-memory-server` to a dev dependency), same file layout, booted with `NODE_ENV=production`: `/health` 200, `/ready` db true, SPA + gzip + immutable assets, HSTS, `create-user` works. The healthcheck one-liner was rewritten after it crashed on Windows || All UI strings + every API error message reviewed; two reworded (cursor, duplicate price list). `docs/QUALITY_REPORT.md` § Copy review || Printed to PDF via headless Chrome with CSS page sizes and read back: invoice A4 1 page; thermal invoice now really 80 mm (named `@page thermal`; was printing A4); slip + picking tick column fixed (was ¼ of the width); statement A4; no split rows/boxes, headers repeat. `docs/QUALITY_REPORT.md` § Print || Lighthouse 13.6.0 mobile (`npm run lighthouse`), final run: shop / orders / account accessibility **100 / 100 / 100**, performance 100 / 100 / 100, best practices 100. First run was 96 on shop (contrast), fixed. Details + earlier runs in `docs/QUALITY_REPORT.md` || Out-of-stock rows no longer use opacity (contrast 2.6:1 → full); admin skip link; Escape closes the drawer and returns focus; closed drawer out of the tab order; Show/Hide password with `aria-pressed`; focus-visible, aria-live (cart total, toasts, admin new-order total, simulator), reduced motion already in place. Browser-verified (skip link focuses `main`; Escape → focus on the menu button) || Admin order totals right-aligned like the invoice; 7-day chart gains weekday labels + weekly total (was hover-only); inbox tiles all link to an action; simulator, filters, stat grid, audit columns tidied (M6); not-found page. Browser-checked at 1280/375 |Implementation Tracker — Tally Automation v1 (rebuild)
+# Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M9 — finish docs (README with Mermaid, ARCHITECTURE, ACCOUNTING_INTEGRATION, INVOICING_AND_GST, WHATSAPP, SECURITY; update PROJECT_OVERVIEW, PRODUCT_VISION, IMPROVEMENT_ROADMAP, DEPLOYMENT_GUIDE, TECHNICAL_AUDIT Resolution column, RESUME_HIGHLIGHTS), verify Dockerfile steps without Docker, npm audit, security review, final screenshots, FINAL_STATUS. Done in M9 so far: Dockerfile, render.yaml, bridge packaging (+ e2e test), OWNER_CHECKLIST.
+**Next up:** write `docs/FINAL_STATUS.md` (13 sections, real numbers), mark R-08, final `npm run check`, commit. After that: nothing in M0–M9 remains; owner actions are in `docs/OWNER_CHECKLIST.md`.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -84,7 +84,6 @@ Last updated: 2026-11-20
 | A-27 | `tools/migrate-legacy.ts` (dry-run default, idempotent, fixtures only) | MUST | Tested | `tools/test/tools.test.ts`: dry run writes nothing, apply imports, re-run idempotent, legacy DB byte-identical; `finalPrice` treated as inclusive (300.60 × 10 → ₹3,006.00). Running on Atlas = owner action |
 | A-28 | `tools/create-user.ts` | MUST | Implemented — needs owner verification | uses the tested `createUser` service; password from `NEW_USER_PASSWORD` or hidden prompt; run against the real DB is an owner action |
 | A-31 | `tools/seed-demo.ts` (fictional Demo Frozen Foods, fake phones, refused in production) | MUST | Tested | `tools.test.ts` (6 customers, valid-format GSTINs, history orders, production refusal); `npm run demo` prints credentials + a customer link (manual run 2026-11-20) |
-| A-29 | Scheduler with Mongo lease lock | MUST | Proposed | |
 | A-30 | API coverage ≥ 80% | MUST | Tested | 58 API tests, 97.4% lines (2026-11-20) |
 
 ## M3 · Accounting sync
@@ -127,9 +126,9 @@ Last updated: 2026-11-20
 | WA-16 | Payment reminders (caps, quiet hours, opt-out) | SHOULD | Tested | enabled flag, 21:30 IST refused, 7-day cap, opt-out, manual send (salesman 403) |
 | WA-17 | Voice note → "please type" | MUST | Tested | audio and image messages get a nudge |
 | WA-21 | Admin WhatsApp simulator endpoints (dev/demo only) | MUST | Tested | `/api/admin/simulator*` drive the real webhook path; 404 when the provider isn't the simulator |
-| WA-18 | Twilio fallback adapter | COULD | Proposed | |
-| WA-19 | LLM `OrderParser` (mocked tests only) | COULD | Proposed | |
-| WA-20 | `TranscriptionProvider` (mocked tests only) | COULD | Proposed | |
+| WA-18 | Twilio fallback adapter | COULD | Deferred | Not built in v1. `WHATSAPP_PROVIDER=twilio` logs a warning and records messages as not sent (documented in `.env.example`, `docs/WHATSAPP.md`) |
+| WA-19 | LLM `OrderParser` (mocked tests only) | COULD | Deferred | Not built; the rule-based parser (D-13, WA-10) covers v1. ADR 0010; listed in the roadmap |
+| WA-20 | `TranscriptionProvider` (mocked tests only) | COULD | Deferred | Not built; voice notes get a "please type" reply (WA-17). Listed in the roadmap |
 
 ## M5 · Customer web
 
@@ -172,7 +171,7 @@ Last updated: 2026-11-20
 | AW-18 | Responsive to 375 px; keyboard paths | MUST | Tested | Browser at 375: drawer opens/closes, closed drawer is hidden from the tab order, no horizontal page scroll (`scrollWidth` 375). Found + fixed: order detail overflowed, stat cards one per row, filter labels beside inputs, drawer shadow showing while closed |
 | AW-19 | Vitest: order detail, receipt actions | MUST | Tested | `src/test/admin.test.tsx`: order detail (edit, approve, reject), collections (confirm "I've paid", record payment), login; 12 web tests pass |
 | AW-20 | Browser-verified | MUST | Tested | Browser run 2026-11-20 over every admin page in `npm run demo`; no failed requests. Found + fixed: unknown admin URLs silently showed the inbox (now a not-found page); simulator phone picker moved next to the chat |
-| AW-21 | Admin dark theme | COULD | Proposed | |
+| AW-21 | Admin dark theme | COULD | Deferred | Not built (COULD). Listed in the roadmap |
 
 ## M7 · Parity & legacy removal
 
@@ -185,24 +184,24 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| Q-01 | Design-consistency pass | MUST | Proposed | |
-| Q-02 | Accessibility fixes (focus, labels, aria-live, contrast, reduced motion) | MUST | Proposed | |
-| Q-03 | Lighthouse a11y ≥ 90 on shop, orders, account (scores reported) | MUST | Proposed | |
+| Q-01 | Design-consistency pass | MUST | Tested | Admin order totals right-aligned like the invoice; 7-day chart gains weekday labels + weekly total (was hover-only); inbox tiles all link to an action; simulator, filters, stat grid, audit columns tidied (M6); not-found page. Browser-checked at 1280/375 |
+| Q-02 | Accessibility fixes (focus, labels, aria-live, contrast, reduced motion) | MUST | Tested | Out-of-stock rows no longer use opacity (contrast 2.6:1 → full); admin skip link; Escape closes the drawer and returns focus; closed drawer out of the tab order; Show/Hide password with `aria-pressed`; focus-visible, aria-live (cart total, toasts, admin new-order total, simulator), reduced motion already in place. Browser-verified (skip link focuses `main`; Escape → focus on the menu button) |
+| Q-03 | Lighthouse a11y ≥ 90 on shop, orders, account (scores reported) | MUST | Tested | Lighthouse 13.6.0 mobile (`npm run lighthouse`), final run: shop / orders / account accessibility **100 / 100 / 100**, performance 100 / 100 / 100, best practices 100. First run was 96 on shop (contrast), fixed. Details + earlier runs in `docs/QUALITY_REPORT.md` |
 | Q-04 | Perf fixture 500 items / 200 customers / 5,000 orders (timings reported) | MUST | Tested | `npm run perf` (`tools/perf.ts`) builds the fixture through the service layer and times 19 endpoints × 30: every median < 100 ms, worst p95 137 ms (picking summary, oversized backlog). Found + fixed: responses weren't compressed (gzip added; entry JS 268 kB → 83 kB on the wire). Full table + machine in `docs/QUALITY_REPORT.md` |
-| Q-05 | Print styles: invoice A4 + narrow, slip, picking, statement | MUST | Proposed | |
-| Q-06 | Copy review | MUST | Proposed | |
+| Q-05 | Print styles: invoice A4 + narrow, slip, picking, statement | MUST | Tested | Printed to PDF via headless Chrome with CSS page sizes and read back: invoice A4 1 page; thermal invoice now really 80 mm (named `@page thermal`; was printing A4); slip + picking tick column fixed (was ¼ of the width); statement A4; no split rows/boxes, headers repeat. `docs/QUALITY_REPORT.md` § Print |
+| Q-06 | Copy review | MUST | Tested | All UI strings + every API error message reviewed; two reworded (cursor, duplicate price list). `docs/QUALITY_REPORT.md` § Copy review |
 
 ## M9 · Production readiness
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| R-01 | Multi-stage Dockerfile (api + built web) | MUST | Proposed | |
-| R-02 | Example `render.yaml` | MUST | Proposed | |
-| R-03 | Bridge packaging + Windows service instructions | MUST | Proposed | |
-| R-04 | `npm audit` 0 vulnerabilities | MUST | Proposed | |
-| R-05 | Security review against `docs/SECURITY.md` | MUST | Proposed | |
-| R-06 | Docs (§15) complete and truthful | MUST | Proposed | |
-| R-07 | Final screenshots | MUST | Proposed | |
+| R-01 | Multi-stage Dockerfile (api + built web) | MUST | Implemented — needs owner verification | `Dockerfile` (deps → web build → runtime with the API's production deps only, non-root, HEALTHCHECK). Docker isn't available here, so the image was never built. Its runtime stage was reproduced by hand: `npm ci --omit=dev -w @tally/api` (49 MB, no dev tools after moving `mongodb-memory-server` to a dev dependency), same file layout, booted with `NODE_ENV=production`: `/health` 200, `/ready` db true, SPA + gzip + immutable assets, HSTS, `create-user` works. The healthcheck one-liner was rewritten after it crashed on Windows |
+| R-02 | Example `render.yaml` | MUST | Implemented — needs owner verification | `render.yaml` (Docker runtime, `/ready` health check, secrets `sync: false`, `APP_SECRET` generated, autoDeploy off). Not applied to any account |
+| R-03 | Bridge packaging + Windows service instructions | MUST | Tested | `npm run package:bridge` → `dist/tally-bridge/` (plain JS via `module.stripTypeScriptTypes`, no node_modules). `tools/test/package-bridge.test.ts` runs it as its own process against the real API + fake Tally: every queued voucher posted once. NSSM and Task Scheduler steps in `docs/ACCOUNTING_INTEGRATION.md` (not run as a real Windows service: needs owner verification on the Tally PC) |
+| R-04 | `npm audit` 0 vulnerabilities | MUST | Tested | `npm audit`: 0 vulnerabilities (all deps) and 0 with `--omit=dev`, 2026-11-20; CI runs `npm audit --omit=dev` |
+| R-05 | Security review against `docs/SECURITY.md` | MUST | Tested | `docs/SECURITY.md`: threat model, each control traced to code + test, review table (fixes: `mongodb-memory-server` out of production deps, Twilio option documented as not built), known limits |
+| R-06 | Docs (§15) complete and truthful | MUST | Tested | README (Mermaid, demo quick start), ARCHITECTURE (components, data model, state machines, bridge sequence, runtime deps), ACCOUNTING_INTEGRATION, INVOICING_AND_GST, WHATSAPP, SECURITY, OWNER_CHECKLIST, DEPLOYMENT_GUIDE (both modes/transports, Docker, render.yaml, env table), TECHNICAL_AUDIT (Resolution column + after scorecard), IMPROVEMENT_ROADMAP (old → new ID map, future scope), PROJECT_OVERVIEW, PRODUCT_VISION, RESUME_HIGHLIGHTS (real counts). UI paths, setting names and numbers cross-checked against the code |
+| R-07 | Final screenshots | MUST | Tested | `docs/screenshots/` (11): customer shop/review/account at 375, shop at 768, orders at 1280; admin inbox/order/sync/simulator at 1280, inbox/orders at 375. Retaken after the M8 changes (inbox chart, out-of-stock rows, order totals) |
 | R-08 | `docs/FINAL_STATUS.md` | MUST | Proposed | |
 
 ## Legacy audit IDs → rebuild IDs

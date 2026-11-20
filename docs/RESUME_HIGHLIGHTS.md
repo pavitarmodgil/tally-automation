@@ -1,44 +1,48 @@
-# Résumé & Portfolio Highlights — Tally Automation
+# Résumé and portfolio highlights: Tally Automation
 
-> Rule: only claims backed by code or logs in this repo. No invented users, revenue, or performance numbers. Section 2 lists bullets that become true **only after** the roadmap items are done — don't use them before then.
+> Rule: only claims backed by code, tests or measurements in this repo, as of 2026-11-20. No invented users, revenue or production metrics. The app has **not been deployed**, and the Tally XML has been accepted by a real TallyPrime only in its original prototype shape. Don't say otherwise.
 
-## Short description (for a portfolio card)
+## Short description (portfolio card)
 
-**Tally Automation** — WhatsApp-to-TallyPrime order pipeline for wholesale distributors. Customers request an order link on WhatsApp, pick items on a mobile web form, and the distributor approves orders in an admin panel that posts GST-split Sales vouchers straight into TallyPrime over its XML API.
-*Node.js · Express · MongoDB · React · Twilio WhatsApp · TallyPrime XML*
+**Tally Automation**: a WhatsApp-first ordering, invoicing and collections app for wholesale distributors that keeps TallyPrime as the books. Customers order on WhatsApp or a phone-friendly shop; staff approve in an admin; GST invoices and receipts post into TallyPrime exactly once through an outbound-only bridge agent.
+*TypeScript · Node 24 · Express 5 · MongoDB · React 19 · WhatsApp Cloud API · TallyPrime XML*
 
-## 1. Bullets that are true today
+## Bullets (true now)
 
-- Built a WhatsApp ordering bot (Twilio webhook) that looks up registered customers in MongoDB and replies with a personal order link.
-- Built an Express + MongoDB API that turns customer orders into TallyPrime Sales voucher XML — inventory lines, sales ledger allocations, CGST/SGST ledgers — and pushes it to Tally's HTTP server; vouchers were accepted by TallyPrime in end-to-end runs (server logs, Mar 2026).
-- Designed GST back-calculation from GST-inclusive prices with rounding chosen so debit and credit totals always match, avoiding Tally's "mismatch in total amount" rejection.
-- Secured the admin panel with bcrypt-hashed credentials, 8-hour JWTs, Zod request validation, and per-route rate limiting; centralized async error handling and structured Winston logging.
-- Built a mobile-first React order form and an admin order queue (React 19, Vite).
+- **Rebuilt a prototype into a production-ready TypeScript monorepo:** 8 workspaces (domain, Tally, WhatsApp, API, web, bridge, tools). **526 automated tests** run in CI, with line coverage of 99.5% on the domain package, 100% on the Tally and WhatsApp packages, and 97% on the API.
+- **Designed exactly-once accounting sync** between a cloud app and a desktop accounting package:
+  - a transactional outbox, plus a Windows bridge agent that polls over outbound HTTPS;
+  - leases, and "unknown" outcomes resolved by an existence check before any re-post;
+  - tests of crash-after-accept and three concurrent bridges posting each voucher exactly once.
+- **Implemented Indian GST invoicing in integer paise:**
+  - CGST/SGST vs IGST by place of supply, GST-inclusive and exclusive pricing, round-off;
+  - GSTIN check digits;
+  - gapless per-financial-year invoice numbers allocated inside a MongoDB transaction, with an IST financial-year rollover test.
+- **Closed every critical audit finding:** server-only pricing (tampered prices ignored, 409 on change, idempotent submit), single-exchange hashed order links, HMAC-verified WhatsApp webhooks, CSRF protection, opaque hashed sessions with scrypt passwords and lockout, and a roles × routes permission matrix tested exhaustively.
+- **Built a WhatsApp bot on Meta's Cloud API:**
+  - menu, keywords, repeat-last-order, status, balance with UPI pay;
+  - a Hinglish free-text parser that turns "10 kulfi 2 fries" into a pre-filled cart the customer confirms;
+  - 24-hour-window handling with template fallback, opt-out, and delivery statuses.
+- **Shipped an accessible, fast customer web app:** Lighthouse accessibility 100 on all three customer pages, 84 kB gzip initial JS, responsive from 375 px. A 5,000-order performance fixture showed every API request median under 100 ms on a laptop.
+- **Made it easy to evaluate:**
+  - `npm run demo` runs the whole flow offline (in-memory MongoDB, a fake TallyPrime, a WhatsApp simulator);
+  - ADRs, threat model, and an owner go-live checklist;
+  - Dockerfile, plus a dependency-free packaged bridge agent with an end-to-end test.
 
-## 2. Bullets that become true after the roadmap (do not use yet)
+## Interview talking points
 
-| Bullet | Requires |
-|---|---|
-| Hardened a public ordering flow: server-side pricing, unguessable single-use expiring order links, and Twilio signature verification. | C1, C2, C3 |
-| Made voucher posting idempotent with an atomic claim, eliminating duplicate accounting entries under concurrent requests. | C4 |
-| Wrote N unit and API tests (Vitest, Supertest, in-memory MongoDB, fake Tally server) covering GST maths, XML generation and order flows; CI on every PR. | C8, H13 — fill N from the real count |
-| Designed a cloud ↔ desktop integration: a lightweight bridge agent on the Tally PC pulls approved vouchers over outbound HTTPS, so customers can order 24/7 without exposing Tally to the internet. | F1 + deployment |
-| Supports intra- and inter-state GST (CGST/SGST vs IGST) with configurable company ledgers and sequential per-financial-year voucher numbering. | H2, H3, H9 |
+1. **Why an outbox and a bridge instead of calling Tally from the request.** Tally is a desktop app with an unauthenticated port, so it must stay off the internet. The PC may be off, and a slow Tally must not block staff. The bridge only makes outbound calls.
+2. **"Sent but no answer" is not "failed".** The bridge separates connection-refused (safe to retry) from timeouts after sending (ambiguous). Ambiguous jobs are verified by asking Tally whether the voucher number exists before any re-post. That is the core of exactly-once.
+3. **Names live, amounts frozen.** Ledger and stock names are resolved when the XML is built, so a name mismatch is fixed and retried. Amounts and the invoice number are fixed at approval and never change.
+4. **Integer paise and basis points everywhere.** Rounding happens at fixed points (half away from zero). Seeded property tests check CGST = SGST and round-off ≤ 50 paise across 5,000 random carts, and debit = credit across 2,000 random Tally vouchers.
+5. **Single-exchange links vs crawler previews.** WhatsApp's link-preview bot GETs every URL, so a GET never consumes a link; only the page's POST does.
+6. **TypeScript without a build step.** Node 24 type stripping for the server (ADR 0001). The bridge is packaged by stripping types with Node's own API, giving plain JS with no dependencies for the Tally PC.
+7. **Honest limits.** The Tally sign convention is behind a setting until the owner verifies it on a real Tally. There is no 2FA yet. The image was never built in Docker here. Saying this plainly is part of the story.
 
-## 3. Interview talking points (real engineering decisions in the code)
+## Demo script (3 minutes, `npm run demo`)
 
-1. **Why the app computes GST instead of letting Tally do it** — exact control over rounding so the voucher balances; `calculator.js` derives the total from already-rounded parts.
-2. **Tally voucher sign conventions** — `ISDEEMEDPOSITIVE` and negative amounts for credit-side ledgers; inventory entries carry their own accounting allocations (`xmlBuilder.js` header comment).
-3. **TallyPrime EDU constraint** — EDU only accepts dates in its active financial year, which is why a fixed voucher date exists (and why it must become a setting).
-4. **Push vs. file import** — direct HTTP push for speed, with the XML saved to disk as a manual-import fallback.
-5. **Lessons from the audit (honest and strong in interviews):** never trust client-supplied prices; identity in a URL must be a secret, not a phone number; "check then act" around an external side effect needs an atomic claim to be idempotent; dev servers don't belong on the public internet.
-
-## 4. Demo script (2 minutes)
-
-1. Show the WhatsApp chat: send "order", receive the link.
-2. Open the link on a phone-sized window, add two items, place the order.
-3. Log in to `/admin`, show the new pending order with its total.
-4. Click **Send to Tally**; switch to TallyPrime and open the new Sales voucher (party, items, CGST/SGST).
-5. Show the generated XML in `backend/output/` and explain the ledger structure.
-
-Requires a running Tally company with matching ledger and stock item names, and the backend's IP on the Atlas allowlist.
+1. Admin → **WhatsApp simulator**: send `hi` (menu), then `10 kulfi 2 fries`, and show the "I understood" reply with the Review & confirm link.
+2. Open the customer link the demo printed, at phone width: shop, stepper with MOQ, review sheet with the server quote, place the order.
+3. Admin → **Inbox** → To review → open the order: GST breakdown, timeline. **Approve**: an invoice number appears, and within a few seconds the chip reads **In Tally** (fake TallyPrime).
+4. **Accounting sync**: counts, recent vouchers, Download XML. Explain the bridge protocol with `docs/ARCHITECTURE.md`.
+5. **Invoice / Thermal** buttons: the A4 and 80 mm invoices. Then **Collections**: balances and ageing; record a receipt and watch it sync too.

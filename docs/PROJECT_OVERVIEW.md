@@ -1,76 +1,77 @@
-# Project Overview — Tally Automation
+# Project overview: Tally Automation
 
-> Audit date: 2026-11-20 · Commit audited: `325abf2` (main) · Status: **working prototype, not launch-ready**
+> Updated 2026-11-20 at the end of the v1 rebuild (branch `claude/zealous-mestorf-749fdb`, not merged, not pushed, not deployed). The original audit of the prototype is summarised in §5. The full findings, with their resolutions, are in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
 
-## 1. Workspace inventory
+## 1. What it is
 
-This session's workspace is `D:\Development\tally-project`, which contains **one product** split into two apps:
+A front office for a wholesale distributor that keeps its books in **TallyPrime**:
 
-| Part | Path | Stack | Size |
-|---|---|---|---|
-| Backend API + WhatsApp webhook | `backend/` | Node 24, Express 5, Mongoose 9 (MongoDB Atlas), Twilio, JWT/bcrypt, Zod 4, Winston | ~860 lines JS |
-| Web app (customer order form + admin panel) | `frontend/` | React 19, Vite 8, React Router 7, axios, hand-written CSS | ~630 lines JSX, ~1,090 lines CSS |
+- Customers (bakeries, shops, hotels) order on **WhatsApp** or from a phone-friendly shop.
+- Staff review, invoice, pack and collect in one admin.
+- Every approved invoice and confirmed receipt lands in Tally as a voucher, **exactly once**.
 
-GitHub: `pavitarmodgil/tally-automation` (**private**). 11 commits, all between 2026-03-21 and 2026-04-05.
+The app owns the front office; Tally stays the books.
 
-The parent folder `D:\Development` holds other projects (College-ERP, Healthysmile, Portfolio, RS-Bakers_Website, finapp, e-learning, otp_watcher, …). They are outside this session's workspace and were **not** audited here.
-
-## 2. What it does
-
-A wholesale distributor who keeps their books in **TallyPrime** receives orders from retail customers (bakeries, shops) on WhatsApp and re-types each one into Tally as a Sales voucher. This project automates that loop:
-
-```
-Customer (WhatsApp)          Backend (Express)                 Admin (browser)           TallyPrime (Windows PC)
-──────────────────           ─────────────────                 ───────────────           ───────────────────────
-sends "order"  ──Twilio──►  /whatsapp/incoming
-                            looks up phone in MongoDB
-               ◄── reply ── "Here is your link: /order/<phone>"
-opens link ──────────────►  GET /api/customers/:phone, /api/items
-picks quantities, submits ► POST /api/orders  (stored "pending")
-                                                               logs in (JWT), sees orders
-                                                               clicks "Send to Tally" ─►
-                            POST /api/orders/:id/send
-                            GST split (CGST/SGST), build XML
-                            save XML to backend/output/  ─────────────────────────────►  HTTP :9000 Import Data
-                            mark "sent" on <CREATED>1  ◄──────────────────────────────  <RESPONSE>…
+```mermaid
+flowchart LR
+  C[Customer on WhatsApp] -->|"hi" / "10 kulfi 2 fries"| A[App]
+  C -->|order link| S[Shop: server-priced cart]
+  S --> A
+  A --> R[Staff: review, approve]
+  R -->|GST invoice no. + PDF| C
+  R -->|outbox → Tally Bridge| T[(TallyPrime)]
+  C -->|UPI pay / I've paid| A
+  A -->|receipt voucher| T
 ```
 
-**Evidence it has worked end to end:** `backend/logs/app.log` records three vouchers accepted by TallyPrime (`<CREATED>1</CREATED>`, `<ERRORS>0</ERRORS>`) on 2026-03-29, and `backend/output/` holds 8 generated voucher XML files.
+## 2. Who uses it
 
-## 3. Intended users
+| Person | Uses |
+|---|---|
+| Owner | Everything: settings, users, prices, the audit log, accounting sync |
+| Manager | Orders, customers, catalog, price lists, discounts, adjustments |
+| Order desk | Review and approve orders, record and confirm receipts, dispatch, picking |
+| Salesman | Orders and collections for their own customers |
+| Warehouse | Picking summary and packing slips (printed) |
+| Customer | WhatsApp bot, shop, my orders, account (balance, invoices, pay) |
 
-| User | Job to be done | Touchpoint |
-|---|---|---|
-| Distributor owner / accountant ("admin") | Get customer orders into Tally without re-typing, with correct GST | `/admin` web panel |
-| Retail customer (e.g. a bakery) | Place a repeat wholesale order quickly from a phone | WhatsApp + `/order/:phone` mobile page |
+## 3. How it is built
 
-The sample catalog (kulfi, ice-cream combo, frozen fries) suggests a frozen-food distributor. The UI brand "Architectural Wholesale" looks like a leftover design-template name and does not match the catalog.
+TypeScript on Node 24, run directly through type stripping (no server build). It is an npm-workspaces monorepo:
 
-## 4. Architecture as built
+| Workspace | Role |
+|---|---|
+| `packages/core` | Money in paise, GST (CGST/SGST/IGST, inclusive/exclusive, round-off), GSTIN, IST/FY dates, pricing, state machines, permissions, numbering, invoice model, receivables, UPI, text-order parser |
+| `packages/tally` | Escaped sales/receipt voucher XML, export queries, response parser with hints |
+| `packages/whatsapp` | Meta Cloud API client + signature check, simulator |
+| `packages/fake-tally` | A TallyPrime fake for tests and the demo |
+| `apps/api` | Express 5 + MongoDB (native driver, transactions), sessions, permissions, documents (HTML/PDF), outbox + scheduler, WhatsApp conversation and notifications |
+| `apps/web` | React 19 SPA: customer shop + lazy admin (84 kB gzip initial JS) |
+| `apps/bridge` | Tally Bridge agent for the Tally PC (no third-party dependencies) |
+| `tools` | demo, seed, create-user, migrate-legacy, perf, lighthouse, package-bridge |
 
-- **Runtime topology (current):** everything runs on the Tally PC. The Vite **dev server** (`:5173`) is exposed to the internet through ngrok and proxies `/api` and `/whatsapp` to Express (`:5000`). Express calls TallyPrime at `http://localhost:9000`. MongoDB is on Atlas.
-- **Backend layout:** `server.js` holds config, middleware, the `Order` model, and all routes. Helpers live in `src/` (`calculator.js` GST maths, `xmlBuilder.js` Tally XML, `whatsapp.js` Twilio router, `middleware/`, `models/Customer.js`, `models/Item.js`, `seed.js`).
-- **Data model (MongoDB):**
-  - `Customer { phone (unique), name }`
-  - `Item { name (unique, = Tally stock item name), rate (ex-GST), gst %, unit (Tally unit symbol) }`
-  - `Order { customer, phone, items[{name, qty, finalPrice}], status: pending|sent, linkUsed, voucherNumber, createdAt, sentAt }`
-- **Seeding:** `node src/seed.js` copies `backend/data/customers.json` and `items.json` into MongoDB. There is no UI for managing customers or items.
+Details: [ARCHITECTURE.md](ARCHITECTURE.md); decisions: [adr/](adr/README.md).
 
-## 5. API surface
+## 4. State on 2026-11-20
 
-| Method | Route | Auth | Purpose |
-|---|---|---|---|
-| GET | `/health` | none | Liveness (does not check DB) |
-| POST | `/api/auth/login` | none, 5/15 min | Shared admin password → 8 h JWT |
-| GET | `/api/customers` | JWT | List customers |
-| GET | `/api/customers/:phone` | **none** | Validate order link, return customer name |
-| GET | `/api/items` | none | Catalog |
-| POST | `/api/orders` | **none**, 10/h | Customer submits order |
-| GET | `/api/orders[?status=]` | JWT | Admin order list |
-| GET | `/api/orders/:id` | JWT | Order detail (unused by UI) |
-| POST | `/api/orders/:id/send` | JWT | Build voucher XML and push to Tally |
-| POST | `/whatsapp/incoming` | **none (no Twilio signature check)** | Twilio webhook |
+- **Feature-complete for v1:** every MUST item in [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md) is Tested with evidence, except a few owner-only checks marked "needs owner verification". [PARITY_CHECKLIST.md](PARITY_CHECKLIST.md) maps every legacy capability to its replacement.
+- **Tests:** 526 automated tests, all passing:
+  - core 306, tally 60, whatsapp 35, fake-tally 8, bridge 9, api 90, tools 6, web 12.
+  - Line coverage: core 99.5%, tally/whatsapp/fake-tally/bridge 100%, api 97.4%.
+- **Quality:** Lighthouse accessibility 100 on shop, orders and account. A 5,000-order perf fixture runs with every request median under 100 ms. `npm audit`: 0 vulnerabilities. See [QUALITY_REPORT.md](QUALITY_REPORT.md).
+- **Try it:** `npm run demo` runs the whole flow offline (WhatsApp → order → review → Tally voucher).
+- **Not done (owner actions):** hosting, Meta/WhatsApp setup, real Tally verification of the XML samples, data migration, the git-history decision. See [OWNER_CHECKLIST.md](OWNER_CHECKLIST.md).
 
-## 6. Current state in one paragraph
+## 5. Where it started (audit of the prototype, commit `325abf2`)
 
-The core idea works and the hardest domain piece — producing Tally-accepted Sales vouchers with a balanced GST split — is solved. Around it, the product is a single-business prototype: prices come from the customer's browser, order links are just phone numbers, each customer can only ever order once, the public site runs on a dev server through a temporary tunnel, there are no tests, and the admin panel only covers the order list. See [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for evidence and [IMPROVEMENT_ROADMAP.md](IMPROVEMENT_ROADMAP.md) for the plan.
+The prototype (`backend/` Express + Mongoose + Twilio, `frontend/` React + Vite) proved the hardest piece: a Tally-accepted Sales voucher with a balanced GST split (three vouchers created on 2026-03-29). Around it:
+
+- prices came from the customer's browser;
+- order links were the customer's phone number, and each customer could order only once;
+- the Twilio webhook was unsigned, and vouchers could be posted twice;
+- XML values weren't escaped, and the company, ledgers and date were hardcoded, with no IGST;
+- the public site was the Vite dev server behind ngrok;
+- the admin was only an order list;
+- there were no tests, and real customer phone numbers were in the repository.
+
+The legacy folders were removed in M7 after the parity checklist; git history keeps them.

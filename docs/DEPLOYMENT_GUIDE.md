@@ -1,99 +1,146 @@
-# Deployment Guide — Tally Automation
+# Deployment guide
 
-> Status 2026-11-20: **not deployed.** Current setup is a local prototype exposed through ngrok. This guide documents how to run it correctly today and the two production options. Production steps marked 🔒 need the owner's explicit approval (cost, external accounts, or public exposure).
+> **Status 2026-11-20: not deployed.** Everything below is ready to use, but choosing a host, creating accounts and pointing a domain are owner actions (`docs/OWNER_CHECKLIST.md`). Steps marked 🔒 cost money, create an external account, or expose something publicly.
 
 ## 1. The constraint that shapes everything
 
-TallyPrime is a Windows desktop app. Its XML/HTTP server (enabled in Tally under *F12 → Advanced Configuration*, port 9000) listens on the PC and **has no authentication**. It must never be reachable from the internet. Whatever we deploy, the component that talks to Tally has to run on that PC or on its LAN.
+TallyPrime is a Windows desktop app. Its HTTP server (port 9000) has **no authentication** and must never be reachable from the internet. So the piece that talks to Tally runs on the Tally PC or its LAN, and that choice gives two transports:
 
-## 2. Running locally (today)
-
-Prerequisites: Node 20+ (verified with Node 24.14), a MongoDB Atlas cluster with **this machine's IP on the Network Access allowlist**, TallyPrime with the HTTP server on port 9000 and a company whose ledger/stock item names match the data.
-
-```powershell
-cd backend
-copy .env.example .env    # then fill in values (see table below)
-npm install
-node src/seed.js          # first time only: loads data/customers.json and data/items.json
-node server.js            # must be started from backend/ until H1 is fixed
-```
-
-```powershell
-cd frontend
-npm install
-npx vite                  # must be started from frontend/ until H1 is fixed
-```
-
-Known issue: `.claude/launch.json` starts both from the repo root and is broken (backend can't find `.env`; Vite serves 404). Tracked as H1.
-
-## 3. Environment variables (backend)
-
-| Variable | Required | Purpose | Notes |
-|---|---|---|---|
-| `MONGO_URI` | yes | Atlas connection string | Secret. Rotate the DB user password before production. |
-| `PORT` | no | API port (default 5000) | Hosts usually inject this |
-| `ADMIN_PASSWORD_HASH` | yes | bcrypt hash of the admin password | Generate: `node -e "require('bcrypt').hash('…',10).then(console.log)"` |
-| `JWT_SECRET` | yes | Signs admin tokens | ≥ 32 random bytes |
-| `TWILIO_ACCOUNT_SID` | yes (bot) | Twilio account | Secret |
-| `TWILIO_AUTH_TOKEN` | yes (bot) | Twilio auth + webhook signature check (C3) | Secret |
-| `TWILIO_WHATSAPP_NUMBER` | yes (bot) | Sender, e.g. `whatsapp:+14155238886` (sandbox) | |
-| `FRONTEND_URL` | yes | CORS origin + base for order links | No trailing slash |
-| `TALLY_URL` | yes | Tally HTTP server, default `http://localhost:9000` | LAN only |
-| `TALLY_DATE` | EDU only | Fixed voucher date for TallyPrime EDU | Becomes a Settings option (H2) |
-| `PUBLIC_BASE_URL` | after C3 | Exact public URL Twilio calls, for signature validation | planned |
-
-Secrets live only in `.env` (git-ignored, confirmed never committed) or the host's secret store.
-
-## 4. Production options
-
-### Option A — Everything on the Tally PC + a stable tunnel (lowest cost)
-
-```
-Internet ──► Cloudflare Tunnel (fixed hostname) ──► Express :5000 (serves API + built frontend) ──► Tally :9000
-                                                    └─► MongoDB Atlas
-```
-- Run Express as a Windows service (e.g. NSSM or `pm2` with startup) serving `frontend/dist` (after C7).
-- Use a named Cloudflare Tunnel or a paid ngrok domain so the URL never changes. 🔒 (external account; a custom domain may cost money)
-- **Downside:** customers can't open order links when the PC is off or offline.
-
-### Option B — Cloud app + Tally Bridge agent (recommended)
-
-```
-Customers / Twilio ──► Cloud host: Express API + static frontend ──► MongoDB Atlas
-                                  ▲   (queue of approved vouchers)
-                                  │  outbound HTTPS only (poll every ~15 s)
-                       Tally PC: Bridge agent ──► Tally :9000
-```
-- Customers can order 24/7; vouchers sync whenever the Tally PC is on. No inbound ports on the PC.
-- The bridge authenticates with its own API key, claims queued vouchers, posts them to Tally, reports the result (reuses C4's claim logic).
-- Hosting candidates: **Render** or **Railway** web service for the API (choose an always-on instance — Twilio webhooks time out if the service is cold-starting), frontend served by the same service or by **Vercel/Cloudflare Pages**. Confirm current pricing at decision time. 🔒
-- Extra work: F1 (bridge agent, ~1–2 days) — also the strongest architecture talking point for interviews.
-
-### Comparison
-
-| | Option A | Option B |
+| Transport | Where the app runs | How vouchers reach Tally |
 |---|---|---|
-| Works when Tally PC is off | ❌ | ✅ (sync later) |
-| Inbound exposure of the PC | Tunnel to Express | None |
-| Monthly cost | ~0 + optional domain | Small always-on instance + optional domain |
-| Extra build effort | Low | Bridge agent (F1) |
-| Portfolio value | Medium | High |
+| `bridge` (recommended) | Any cloud host | The **Tally Bridge** on the Tally PC polls the app over HTTPS and posts to `127.0.0.1:9000`. No inbound port on the office network. Customers can order 24/7; vouchers sync whenever the PC is on. |
+| `direct` | On the Tally PC (or its LAN), published through a tunnel | The app posts to `TALLY_URL` itself, under a database lock. Cheapest, but the shop is down whenever that PC is off. |
 
-## 5. Production checklist (both options)
+And two accounting modes:
 
-- [ ] C1–C8 complete and tested
-- [ ] `NODE_ENV=production`; required env validated at boot (H1)
-- [ ] Frontend built and served by Express or static host (C7); Vite dev server never public
-- [ ] `trust proxy` set to the host's exact hop count (H10)
-- [ ] Twilio webhook URL set to `https://<host>/whatsapp/incoming`; signature validation on (C3)
-- [ ] Atlas: dedicated DB user with least privilege; network access limited to host egress IPs where the host supports static IPs
-- [ ] Rotate Mongo password, JWT secret, admin password for production
-- [ ] HTTPS everywhere; `helmet` headers (M10)
-- [ ] Logs: structured, PII-masked (M9); host log retention configured
-- [ ] Uptime check on `/ready` (H8)
-- [ ] Backups: Atlas backups or scheduled `mongodump` 🔒 (may cost)
-- [ ] Smoke test after deploy: WhatsApp "order" → link → place order → admin sees it → send to Tally → voucher visible in Tally → customer notified
+| `ACCOUNTING_MODE` | Meaning |
+|---|---|
+| `tally` | Approved invoices and confirmed receipts are posted to TallyPrime (either transport) |
+| `none` | No Tally; the app's invoices are final. Bridge and transport settings are ignored. |
 
-## 6. Live URL
+Both are initial values; the mode can be changed later in Settings → Accounting.
+
+## 2. Try it first: `npm run demo`
+
+No accounts, no `.env`, nothing leaves the machine:
+
+```powershell
+npm install
+npm run demo
+```
+
+It starts an in-memory MongoDB, a fake TallyPrime, the WhatsApp simulator and fictional data, then prints the admin logins and a customer link (http://localhost:4000). Node 24 is required.
+
+## 3. Environment variables
+
+Validated at start. The process exits listing every problem. In development they are read from the repo-root `.env` (copy `.env.example`); on a host, set them in its secret store.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `NODE_ENV` | yes in prod | `development` | `production` turns on HSTS and Secure cookies, and refuses demo mode and the simulator |
+| `PORT`, `HOST` | no | `4000`, `0.0.0.0` | Listen address |
+| `PUBLIC_BASE_URL` | yes | — | Public URL (must be `https://` in production): order links, invoice links, CSRF origin |
+| `ALLOWED_ORIGINS` | no | — | Extra origins allowed to make state-changing requests (comma-separated) |
+| `TRUST_PROXY_HOPS` | yes behind a proxy | `0` | Number of reverse proxies (Render/Railway/Fly: `1`). Rate limits and lockout use the real client IP from this. |
+| `MONGO_URI` | yes | — | MongoDB **replica set** (Atlas clusters are); transactions are required. **Secret.** |
+| `MONGO_DB_NAME` | no | `tally_automation` | A new database; the legacy one is never touched |
+| `APP_SECRET` | yes | — | 32+ random characters; signs invoice links. **Secret.** Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `LOG_LEVEL` | no | `info` | `fatal`…`trace`, `silent` |
+| `ACCOUNTING_MODE` | no | `tally` | `tally` or `none` (initial value) |
+| `TALLY_TRANSPORT` | no | `bridge` | `bridge` or `direct` |
+| `TALLY_URL` | direct only | `http://127.0.0.1:9000` | Tally's HTTP server, as seen from the app |
+| `WHATSAPP_PROVIDER` | no | `disabled` | `meta`, `disabled`, or `simulator` (development only); `twilio` is not built in v1 |
+| `WHATSAPP_GRAPH_VERSION` | no | `v26.0` | Meta Graph API version |
+| `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | with `meta` | — | `docs/WHATSAPP.md`. Token and app secret are **secrets**. |
+| `DEMO_MODE` | no | `false` | Refused in production |
+| `WEB_DIST_DIR` | no | `apps/web/dist` | Built web app to serve |
+| `SCHEDULER_INTERVAL_MS` | no | `30000` | Background jobs (lease expiry, reminders, direct sync); `0` turns them off |
+
+The bridge has its own four variables (`BRIDGE_API_URL`, `BRIDGE_KEY`, `TALLY_URL`, `BRIDGE_POLL_MS`) in `.env` on the Tally PC (`docs/ACCOUNTING_INTEGRATION.md`).
+
+## 4. Option B (recommended): cloud app + Tally Bridge
+
+```
+Customers ─┐                     ┌────────────── Cloud host ──────────────┐
+Meta ──────┼── HTTPS ──────────► │ one container: API + built web app      │ ──► MongoDB Atlas
+Staff ─────┘                     └─────────────────────▲──────────────────┘
+                                                       │ outbound HTTPS poll (bridge key)
+                                 Tally PC: Tally Bridge ──► TallyPrime 127.0.0.1:9000
+```
+
+### Container image
+
+`Dockerfile` (repo root) builds in three stages:
+
+1. Install all dependencies.
+2. Build the web app.
+3. Runtime: Node 24 Alpine with only the API's production dependencies (~49 MB `node_modules`), the API and package sources, the built web app, and `tools/create-user.ts` + `tools/migrate-legacy.ts`.
+
+It runs as the `node` user, exposes 4000, and has a `HEALTHCHECK` on `/health`.
+
+```powershell
+docker build -t tally-automation .
+docker run --env-file .env -p 4000:4000 tally-automation
+```
+
+The image has not been built in a real Docker engine (none was available). Its runtime stage was reproduced step by step and booted in production mode; see `docs/FINAL_STATUS.md`.
+
+### Render (example Blueprint) 🔒
+
+`render.yaml` describes one Docker web service:
+
+- health check on `/ready`, auto-deploy off;
+- `APP_SECRET` generated by Render;
+- secrets (`MONGO_URI`, `PUBLIC_BASE_URL`, WhatsApp values) set in the dashboard (`sync: false`);
+- `TRUST_PROXY_HOPS=1`.
+
+Use an always-on instance type: Meta's webhooks and the bridge expect the app to answer promptly. Check the current plans and prices at decision time.
+
+Other hosts work the same way: any service that runs a Dockerfile, sets environment variables and terminates HTTPS (Railway, Fly.io, a VPS with Caddy). Set `TRUST_PROXY_HOPS` to the number of proxies in front of the app.
+
+### After the app is up
+
+1. `https://<host>/ready` → `{"status":"ready","db":true}`.
+2. Create the first owner: `node tools/create-user.ts --username <you> --name "<Name>" --role owner`, from a machine whose `.env` points at the production database, or inside the container.
+3. Settings: business, invoicing, collections (UPI), accounting.
+4. Settings → Tally bridge key → create, then install the bridge on the Tally PC (`docs/ACCOUNTING_INTEGRATION.md`).
+5. WhatsApp (`docs/WHATSAPP.md`).
+
+## 5. Option A: everything on the Tally PC + a tunnel (lowest cost)
+
+```
+Internet ──► named tunnel (fixed hostname) ──► app :4000 on the Tally PC ──► TallyPrime 127.0.0.1:9000
+                                                 └──► MongoDB Atlas
+```
+
+- Install Node 24 on the Tally PC, clone the repo, `npm ci`, `npm run build`, then run `node apps/api/src/main.ts` as a Windows service (NSSM, as for the bridge).
+- Set `TALLY_TRANSPORT=direct` and `TALLY_URL=http://127.0.0.1:9000`.
+- Publish it through a **named** tunnel with a fixed hostname (for example Cloudflare Tunnel) 🔒, and set `PUBLIC_BASE_URL` to that hostname and `TRUST_PROXY_HOPS=1`.
+- **Downside:** customers can't open order links, and WhatsApp replies fail, whenever the PC is off or offline.
+
+| | Option A (direct) | Option B (bridge) |
+|---|---|---|
+| Works when the Tally PC is off | No | Yes (sync later) |
+| Inbound exposure of the office | A tunnel to the app | None |
+| Monthly cost | ~0 (+ optional domain) | A small always-on instance (+ optional domain) |
+| Moving parts | One process | App + bridge |
+
+## 6. Production checklist
+
+- [ ] `NODE_ENV=production`, `https://` `PUBLIC_BASE_URL`, a new random `APP_SECRET`, the right `TRUST_PROXY_HOPS`.
+- [ ] Atlas: a dedicated database user with least privilege; network access limited to the host's egress IPs where the host offers static IPs; password rotated (`docs/OWNER_CHECKLIST.md` §1).
+- [ ] Backups: Atlas backups or a scheduled `mongodump` 🔒 (may cost).
+- [ ] Uptime check on `/ready`.
+- [ ] Log retention on the host (logs are JSON on stdout, PII masked).
+- [ ] Bridge installed as a service; the Accounting sync page shows "Tally connected".
+- [ ] Meta webhook pointing at `https://<host>/api/webhooks/whatsapp`; templates approved.
+- [ ] Smoke test: WhatsApp "hi" → New order → place → admin approve → "In Tally" → voucher in Tally's Day Book → customer gets the invoice → record a receipt → it syncs too.
+
+## 7. Updating
+
+- **App:** deploy a new image (or `git pull && npm ci && npm run build` and restart for option A). Index creation and settings defaults run at start; there are no manual migrations in v1.
+- **Bridge:** re-package, replace the folder on the Tally PC (keep `.env`), restart the service.
+
+## 8. Live URL
 
 Not deployed. Record the production URL here after an approved deployment and a passing smoke test.
