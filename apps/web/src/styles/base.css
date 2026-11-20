@@ -447,7 +447,6 @@ textarea {
 @keyframes slide-up {
   from {
     transform: translateY(24px);
-    opacity: 0.6;
   }
 }
 .dialog {

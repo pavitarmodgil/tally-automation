@@ -57,12 +57,12 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
           ) : null}
         </div>
       </header>
-      <main className="c-main">{children}</main>
       <nav className="c-tabs" aria-label="Main">
         {tab("/shop", t("navShop"), <ShoppingBasket size={20} aria-hidden="true" />)}
         {tab("/orders", t("navOrders"), <Package size={20} aria-hidden="true" />)}
         {tab("/account", t("navAccount"), <ReceiptText size={20} aria-hidden="true" />)}
       </nav>
+      <main className="c-main">{children}</main>
     </div>
   );
 }

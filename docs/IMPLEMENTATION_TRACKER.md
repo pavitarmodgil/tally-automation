@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M5 — customer web (router, API client, design tokens + components, `/o/:token` exchange, shop with usual items + stepper, cart bar + server quote, review sheet + 409, confirmation, orders, invoice, reorder, cancel, account + UPI pay + "I've paid", all states), Vitest, bundle ≤ 100 kB, browser check at 375/768/1280. M4 COULD items (Twilio adapter, LLM parser, transcription) deferred.
+**Next up:** M6 — admin web (`apps/web/src/admin/`): login, inbox dashboard, orders list/detail/actions, new order, collections, customers (+registrations, CSV), catalog, price lists, settings, users, sync page, picking/slip/statement print, audit log, WhatsApp simulator; Vitest for order detail + receipt actions; browser check incl. 375 px. M4 COULD items (Twilio adapter, LLM parser, transcription) deferred.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -135,18 +135,18 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| CW-01 | Router, API client, design tokens, shared components | MUST | Proposed | |
-| CW-02 | Link exchange `/o/:token` (crawler-safe) | MUST | Proposed | |
-| CW-03 | Shop: search, categories, usual items, item rows, stepper (MOQ/step) | MUST | Proposed | |
-| CW-04 | Sticky cart bar with server quote (provisional estimate) | MUST | Proposed | |
-| CW-05 | Review sheet, 409 "Prices changed", idempotent place order | MUST | Proposed | |
-| CW-06 | Confirmation | MUST | Proposed | |
-| CW-07 | My orders, detail + timeline, invoice view/PDF, reorder, cancel | MUST | Proposed | |
-| CW-08 | Account: balance + ageing, invoices, receipts, Pay (UPI/QR), "I've paid" | MUST | Proposed | |
-| CW-09 | States: skeleton, empty, offline banner, expired session | MUST | Proposed | |
-| CW-10 | Initial JS ≤ 100 kB gzip | MUST | Proposed | |
-| CW-11 | Vitest: stepper, cart/409, orders, account/pay | MUST | Proposed | |
-| CW-12 | Browser-verified at 375 / 768 / 1280 | MUST | Proposed | |
+| CW-01 | Router, API client, design tokens, shared components | MUST | Tested | `lib/router.tsx`, `lib/api.ts`, `styles/base.css` tokens, `components/ui.tsx`; exercised by `src/test/customer.test.tsx` |
+| CW-02 | Link exchange `/o/:token` (crawler-safe) | MUST | Tested | Vitest (used link → WhatsApp link; draft → /cart) + API test (GET doesn't consume); browser run 2026-11-20 |
+| CW-03 | Shop: search, categories, usual items, item rows, stepper (MOQ/step) | MUST | Tested | Vitest "Stepper honours MOQ, step and max" + catalog test; browser at 375/768 |
+| CW-04 | Sticky cart bar with server quote (provisional estimate) | MUST | Tested | Vitest shows "(estimate)" until the quote lands; browser: ₹52.50 → ₹53.00 quoted with round-off |
+| CW-05 | Review sheet, 409 "Prices changed", idempotent place order | MUST | Tested | Vitest: 409 → differences shown (was ₹25.00, now ₹26.00) → same idempotency key, new fingerprint → placed |
+| CW-06 | Confirmation | MUST | Tested | browser: "Order #1008 placed" with My orders / Back to WhatsApp |
+| CW-07 | My orders, detail + timeline, invoice view/PDF, reorder, cancel | MUST | Tested | Vitest orders list (status chips); browser order detail with history; API covers reorder/cancel |
+| CW-08 | Account: balance + ageing, invoices, receipts, Pay (UPI/QR), "I've paid" | MUST | Tested | Vitest: `upi://pay` link, late-days, pending receipt, "I've paid" POST body; browser screenshot |
+| CW-09 | States: skeleton, empty, offline banner, expired session | MUST | Tested | skeletons/empty/offline banner in components; Vitest first-visit welcome + used-link page; `/api/c/me` answers 200 without a session (no console error) |
+| CW-10 | Initial JS ≤ 100 kB gzip | MUST | Tested | `vite build`: 83.95 kB gzip customer entry (admin is a separate lazy chunk) |
+| CW-11 | Vitest: stepper, cart/409, orders, account/pay | MUST | Tested | 8 tests pass. Found + fixed: cart cleared right before navigating away wasn't saved |
+| CW-12 | Browser-verified at 375 / 768 / 1280 | MUST | Tested | `docs/screenshots/customer-*.jpg`; found + fixed at 768: nav reordered above header, then below content; sheet animation now never starts translucent |
 
 ## M6 · Admin web
 

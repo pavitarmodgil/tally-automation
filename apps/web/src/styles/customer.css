@@ -70,7 +70,6 @@
     grid-template-columns: repeat(3, max-content);
     justify-content: center;
     gap: var(--s5);
-    order: -1;
   }
   .tab {
     flex-direction: row;
@@ -171,7 +170,7 @@
 .totals {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: var(--s1) var(--s4);
+  row-gap: var(--s1);
   margin: 0;
   padding-top: var(--s2);
   border-top: 1px solid var(--line);
@@ -181,6 +180,7 @@
 }
 .totals dd {
   margin: 0;
+  padding-left: var(--s4);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
