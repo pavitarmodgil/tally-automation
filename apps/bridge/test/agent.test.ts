@@ -4,8 +4,9 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { startFakeTally, type FakeTally } from "@tally/fake-tally";
 import { buildSalesVoucherXml, voucherExistsQuery } from "@tally/tally";
+import type {
+  BridgeHttpError} from "../src/index.ts";
 import {
-  BridgeHttpError,
   HttpBridgeApi,
   isTallyReachable,
   postToTally,
