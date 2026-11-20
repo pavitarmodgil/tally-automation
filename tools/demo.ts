@@ -9,7 +9,7 @@ import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { REPO_ROOT, createLogger, issueOrderLink, parseConfig, startServer } from "@tally/api";
 import { startFakeTally } from "@tally/fake-tally";
-import { DEMO_USERS, seedDemo } from "./seed-demo.ts";
+import { DEMO_USERS, demoTallyMasters, seedDemo } from "./seed-demo.ts";
 
 if (process.env.NODE_ENV === "production") {
   console.error("npm run demo is refused when NODE_ENV=production.");
@@ -56,6 +56,8 @@ const config = parseConfig({
 const running = await startServer(config, { logger: createLogger(config.LOG_LEVEL) });
 console.log("Loading fictional demo data…");
 const seeded = await seedDemo(running.ctx);
+// The fake Tally knows exactly the demo company's masters (like a set-up Tally company would).
+Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames));
 const link = await issueOrderLink(
   running.ctx,
   { kind: "system", id: "demo", name: "Demo" },
