@@ -16,5 +16,8 @@
   },
   "dependencies": {
     "@tally/tally": "1.0.0"
+  },
+  "devDependencies": {
+    "@tally/fake-tally": "1.0.0"
   }
 }
