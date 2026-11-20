@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M7 — `docs/PARITY_CHECKLIST.md` mapping every legacy capability to its rebuild route and test; then ONE commit deleting `backend/` and `frontend/` (fictional demo data only) and dropping them from the ESLint/Prettier ignores. Then M8 polish/a11y/perf and M9 packaging/security/docs/FINAL_STATUS. Deferred: M4 COULD items (Twilio adapter, LLM parser, transcription), AW-21 dark theme.
+**Next up:** M8 — design-consistency + a11y pass (focus, labels, aria-live, contrast, reduced motion), Lighthouse a11y on shop/orders/account (real scores), perf fixture 500 items / 200 customers / 5,000 orders (honest timings), print styles (invoice A4 + narrow, slip, picking, statement), copy review. Then M9 packaging/security/docs/FINAL_STATUS. Deferred: M4 COULD items, AW-21 dark theme.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -179,7 +179,7 @@ Last updated: 2026-11-20
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
 | P-01 | Parity checklist (every legacy capability exists) | MUST | Tested | `docs/PARITY_CHECKLIST.md`: every legacy route, module, WhatsApp behaviour and screen mapped to its replacement + test. Gap found + fixed: admin login lacked the legacy show/hide password control (Vitest now covers it); `voucherDate()` fixed-date mode gained a unit test |
-| P-02 | Delete `backend/`, `frontend/`; fictional demo data only | MUST | Proposed | |
+| P-02 | Delete `backend/`, `frontend/`; fictional demo data only | MUST | Tested | One commit removes both folders (36 files incl. `backend/data/*.json` with real customer data) and their ESLint/Prettier/.gitignore entries; demo data is fictional (`tools/seed-demo.ts`, test "creates fictional demo data with valid-format GSTINs and fake phones"); `npm run check` green after removal. Real data stays in git history; rewriting it is an owner decision (`docs/OWNER_CHECKLIST.md`) |
 
 ## M8 · Polish & accessibility
 

@@ -2,7 +2,7 @@
  * TallyPrime voucher builders.
  *
  * The sales voucher keeps the structure verified against real TallyPrime (legacy
- * backend/src/xmlBuilder.js, accepted 2026-03-29):
+ * backend/src/xmlBuilder.js, removed in M7 but kept in git history; accepted 2026-03-29):
  *   ENVELOPE > HEADER > TALLYREQUEST=Import Data
  *   IMPORTDATA > REQUESTDESC > REPORTNAME=Vouchers + STATICVARIABLES/SVCURRENTCOMPANY
  *   VOUCHER VCHTYPE="Sales" ACTION="Create": DATE, VOUCHERTYPENAME, VOUCHERNUMBER, PARTYLEDGERNAME

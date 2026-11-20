@@ -15,7 +15,6 @@ coverage/
 *.tsbuildinfo
 
 # Runtime output
-backend/output/
 .data/
 
 # Logs

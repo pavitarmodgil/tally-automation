@@ -4,6 +4,9 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Removed
+- Legacy prototype `backend/` and `frontend/` (2026-11-20), after the parity checklist (`docs/PARITY_CHECKLIST.md`) showed every capability exists in the rebuild. `backend/data/*.json` (real customer data) went with it; demo data is fictional. Git history keeps the old code.
+
 ### Added
 - v1 rebuild, M6 admin web (2026-11-20): lazy-loaded admin app with sign-in, inbox dashboard, orders (tabs, search, date filters, bulk approve), order detail with edits, approve/reject, fulfilment, documents and timeline, staff new order, collections (balances, ageing, receipts, "I've paid" confirmation, reminders, statements, adjustments), customers with detail, links and CSV, pending registrations, catalog with categories and CSV, price-list grid, picking summary, accounting sync page, settings, users, audit log, WhatsApp simulator; responsive drawer down to 375 px; not-found page.
 - v1 rebuild, M5 customer web (2026-11-20): in-house router, design tokens and shared components, link exchange, shop with steppers honouring MOQ/step, sticky cart with server quote, review sheet with "prices changed" handling and idempotent placing, confirmation, my orders with timeline/invoice/reorder/cancel, account with ageing, UPI pay and QR, "I've paid"; 84 kB gzip initial JS.

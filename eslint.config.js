@@ -6,14 +6,7 @@ import globals from "globals";
 
 export default tseslint.config(
   {
-    ignores: [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/coverage/**",
-      "backend/**",
-      "frontend/**",
-      "docs/**",
-    ],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**", "docs/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
