@@ -22,7 +22,12 @@ export function orderSummaryView(o: OrderDoc) {
     status: o.status,
     statusLabel: STATUS_LABELS[o.status],
     sync: o.sync
-      ? { state: o.sync.state, label: SYNC_LABELS[o.sync.state], hint: o.sync.hint }
+      ? {
+          state: o.sync.state,
+          label: SYNC_LABELS[o.sync.state],
+          hint: o.sync.hint,
+          jobId: o.sync.jobId,
+        }
       : null,
     fulfilment: o.fulfilment.state,
     fulfilmentLabel: FULFILMENT_LABELS[o.fulfilment.state],

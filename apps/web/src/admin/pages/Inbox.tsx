@@ -1,0 +1,163 @@
+import { AlertTriangle, CheckCircle2, PlugZap } from "lucide-react";
+import { Link } from "../../lib/router.tsx";
+import { Loaded, PageHeader, relative, rupees, useAdmin, useLoad } from "../lib.tsx";
+
+interface Dashboard {
+  toReview: number;
+  awaitingSync: number;
+  syncProblems: number;
+  pendingPayments: { count: number; amountPaise: number };
+  pendingRegistrations: number;
+  overduePaise: number;
+  overdueCustomers: number;
+  todayOrderValuePaise: number;
+  last7Days: Array<{ date: string; valuePaise: number }>;
+  accountingMode: "tally" | "none";
+  tally: {
+    transport: string;
+    lastHeartbeatAt: string | null;
+    tallyReachable: boolean;
+    lastSyncAt: string | null;
+    offlineSince: string | null;
+  } | null;
+}
+
+function Stat({
+  to,
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  to: string;
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: "warn" | "bad" | undefined;
+}) {
+  return (
+    <Link to={to} className="card stat">
+      <span className="muted small">{label}</span>
+      <span className={`value${tone === "bad" ? " bad-text" : ""}`}>{value}</span>
+      {hint ? <span className="small muted">{hint}</span> : null}
+    </Link>
+  );
+}
+
+export function InboxPage() {
+  const { me, can } = useAdmin();
+  const state = useLoad<Dashboard>("/api/admin/dashboard");
+  return (
+    <>
+      <PageHeader title={`Good day, ${me.user.name.split(" ")[0]}`}>
+        {can("orders.create") ? (
+          <Link className="btn btn-primary" to="/admin/orders/new">
+            New order
+          </Link>
+        ) : null}
+      </PageHeader>
+      <Loaded state={state}>
+        {(d) => {
+          const max = Math.max(1, ...d.last7Days.map((x) => x.valuePaise));
+          const tally = d.tally;
+          const tallyOk =
+            tally?.tallyReachable &&
+            tally.lastHeartbeatAt &&
+            Date.now() - new Date(tally.lastHeartbeatAt).getTime() < 5 * 60_000;
+          return (
+            <div className="stack">
+              {tally ? (
+                <Link
+                  to="/admin/sync"
+                  className={`notice ${tallyOk ? "info" : "bad"}`}
+                  style={{ textDecoration: "none" }}
+                >
+                  {tallyOk ? (
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                  ) : (
+                    <PlugZap size={18} aria-hidden="true" />
+                  )}
+                  <span>
+                    {tallyOk
+                      ? `Tally connected · last sync ${relative(tally.lastSyncAt)}`
+                      : tally.lastHeartbeatAt
+                        ? `Tally PC offline since ${relative(tally.offlineSince ?? tally.lastHeartbeatAt)}. Orders keep coming in; they sync when it's back.`
+                        : "The Tally bridge hasn't connected yet. Set it up in Settings → Accounting."}
+                  </span>
+                </Link>
+              ) : null}
+              <div className="grid-cards">
+                <Stat to="/admin/orders?tab=review" label="To review" value={d.toReview} />
+                {d.accountingMode === "tally" ? (
+                  <>
+                    <Stat to="/admin/sync" label="Waiting for Tally" value={d.awaitingSync} />
+                    <Stat
+                      to="/admin/orders?tab=sync"
+                      label="Sync problems"
+                      value={d.syncProblems}
+                      tone={d.syncProblems ? "bad" : undefined}
+                    />
+                  </>
+                ) : null}
+                <Stat
+                  to="/admin/collections"
+                  label={`"I've paid" to confirm`}
+                  value={d.pendingPayments.count}
+                  hint={d.pendingPayments.count ? rupees(d.pendingPayments.amountPaise) : undefined}
+                />
+                <Stat
+                  to="/admin/collections"
+                  label="Overdue"
+                  value={rupees(d.overduePaise)}
+                  hint={`${d.overdueCustomers} customers`}
+                  tone={d.overduePaise ? "bad" : undefined}
+                />
+                {d.pendingRegistrations ? (
+                  <Stat
+                    to="/admin/customers?tab=registrations"
+                    label="New numbers to add"
+                    value={d.pendingRegistrations}
+                  />
+                ) : null}
+                <Stat
+                  to="/admin/orders"
+                  label="Today's orders"
+                  value={rupees(d.todayOrderValuePaise)}
+                />
+              </div>
+              <section className="card">
+                <div className="spread">
+                  <h2>Last 7 days</h2>
+                  <span className="muted small">order value</span>
+                </div>
+                <div
+                  className="sparkline"
+                  role="img"
+                  aria-label={`Order value per day: ${d.last7Days.map((x) => `${x.date} ${rupees(x.valuePaise)}`).join(", ")}`}
+                >
+                  {d.last7Days.map((x) => (
+                    <span
+                      key={x.date}
+                      style={{ height: `${Math.max(4, (x.valuePaise / max) * 100)}%` }}
+                      title={`${x.date}: ${rupees(x.valuePaise)}`}
+                    />
+                  ))}
+                </div>
+              </section>
+              {d.syncProblems ? (
+                <Link
+                  to="/admin/orders?tab=sync"
+                  className="notice bad"
+                  style={{ textDecoration: "none" }}
+                >
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  <span>{d.syncProblems} invoices need attention before they reach Tally.</span>
+                </Link>
+              ) : null}
+            </div>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}

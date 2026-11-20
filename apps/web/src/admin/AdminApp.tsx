@@ -1,8 +1,222 @@
-/** Admin app (built in M6). Lazy-loaded at /admin. */
-export default function AdminApp() {
+/** Admin app at /admin (lazy chunk). Desktop-first, usable at 375 px. */
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  Banknote,
+  ClipboardList,
+  Cog,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquareText,
+  Package,
+  PackageCheck,
+  RefreshCw,
+  Tags,
+  Users,
+  UserCog,
+  X,
+} from "lucide-react";
+import { OfflineBanner, ToastProvider } from "../components/ui.tsx";
+import { ApiError, get, post } from "../lib/api.ts";
+import { Link, Routes, useRouter } from "../lib/router.tsx";
+import { AdminContext, type AdminMe } from "./lib.tsx";
+import { LoginPage } from "./pages/Login.tsx";
+import { InboxPage } from "./pages/Inbox.tsx";
+import { OrdersPage } from "./pages/Orders.tsx";
+import { OrderDetailPage } from "./pages/OrderDetail.tsx";
+import { NewOrderPage } from "./pages/NewOrder.tsx";
+import { CollectionsPage } from "./pages/Collections.tsx";
+import { CustomerDetailPage, CustomersPage } from "./pages/Customers.tsx";
+import { CatalogPage } from "./pages/Catalog.tsx";
+import { PriceListsPage } from "./pages/PriceLists.tsx";
+import { SyncPage } from "./pages/Sync.tsx";
+import { SettingsPage } from "./pages/Settings.tsx";
+import { UsersPage } from "./pages/Users.tsx";
+import { PickingPage } from "./pages/Picking.tsx";
+import { AuditPage } from "./pages/Audit.tsx";
+import { SimulatorPage } from "./pages/Simulator.tsx";
+import "../styles/admin.css";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: ReactNode;
+  perm: string;
+  show?: (me: AdminMe) => boolean;
+}
+
+const NAV: NavItem[] = [
+  { to: "/admin", label: "Inbox", icon: <LayoutDashboard size={18} />, perm: "dashboard.view" },
+  {
+    to: "/admin/orders",
+    label: "Orders",
+    icon: <ClipboardList size={18} />,
+    perm: "dashboard.view",
+  },
+  {
+    to: "/admin/collections",
+    label: "Collections",
+    icon: <Banknote size={18} />,
+    perm: "receipts.view",
+  },
+  { to: "/admin/customers", label: "Customers", icon: <Users size={18} />, perm: "customers.view" },
+  { to: "/admin/catalog", label: "Catalog", icon: <Package size={18} />, perm: "catalog.view" },
+  { to: "/admin/prices", label: "Price lists", icon: <Tags size={18} />, perm: "prices.manage" },
+  {
+    to: "/admin/picking",
+    label: "Picking",
+    icon: <PackageCheck size={18} />,
+    perm: "reports.picking",
+  },
+  {
+    to: "/admin/sync",
+    label: "Accounting sync",
+    icon: <RefreshCw size={18} />,
+    perm: "sync.view",
+    show: (me) => me.accountingMode === "tally",
+  },
+  {
+    to: "/admin/simulator",
+    label: "WhatsApp simulator",
+    icon: <MessageSquareText size={18} />,
+    perm: "simulator.use",
+    show: (me) => me.simulator,
+  },
+  { to: "/admin/settings", label: "Settings", icon: <Cog size={18} />, perm: "settings.view" },
+  { to: "/admin/users", label: "Users", icon: <UserCog size={18} />, perm: "users.manage" },
+  { to: "/admin/audit", label: "Audit log", icon: <History size={18} />, perm: "audit.view" },
+];
+
+function Layout({
+  me,
+  children,
+  onLogout,
+}: {
+  me: AdminMe;
+  children: ReactNode;
+  onLogout: () => void;
+}) {
+  const { path } = useRouter();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const items = NAV.filter((n) => me.permissions.includes(n.perm) && (!n.show || n.show(me)));
+  const active = (to: string) =>
+    to === "/admin" ? path === "/admin" || path === "/admin/" : path.startsWith(to);
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Admin</h1>
-    </main>
+    <div className="a-app">
+      <OfflineBanner />
+      <header className="a-topbar">
+        <button
+          type="button"
+          className="icon-btn a-menu-btn"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+        </button>
+        <span className="logo" aria-hidden="true">
+          {me.business.initials}
+        </span>
+        <strong className="grow a-brand">{me.business.name}</strong>
+        {me.demo ? <span className="chip review">Demo</span> : null}
+      </header>
+      <nav className={`a-side${open ? " open" : ""}`} aria-label="Admin">
+        <ul className="list">
+          {items.map((n) => (
+            <li key={n.to}>
+              <Link to={n.to} className="a-nav" aria-current={active(n.to) ? "page" : undefined}>
+                <span aria-hidden="true">{n.icon}</span>
+                {n.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="a-user">
+          <div className="small">
+            <strong>{me.user.name}</strong>
+            <div className="muted">{me.user.role}</div>
+          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
+            <LogOut size={16} aria-hidden="true" /> Sign out
+          </button>
+        </div>
+      </nav>
+      <main className="a-main" id="main">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export default function AdminApp() {
+  const { navigate } = useRouter();
+  const [me, setMe] = useState<AdminMe | null>(null);
+  const [state, setState] = useState<"loading" | "login" | "ready">("loading");
+  const load = useCallback(async () => {
+    try {
+      const r = await get<AdminMe | { user: null }>("/api/admin/me");
+      if (r.user === null) {
+        setState("login");
+        return;
+      }
+      setMe(r as AdminMe);
+      setState("ready");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setState("login");
+      else setState("login");
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const logout = useCallback(async () => {
+    await post("/api/admin/logout").catch(() => undefined);
+    setMe(null);
+    setState("login");
+    navigate("/admin", { replace: true });
+  }, [navigate]);
+
+  if (state === "loading")
+    return (
+      <p className="muted" style={{ padding: 24 }}>
+        Loading…
+      </p>
+    );
+  if (state === "login" || !me) {
+    return (
+      <ToastProvider>
+        <LoginPage onLoggedIn={() => void load()} />
+      </ToastProvider>
+    );
+  }
+  return (
+    <AdminContext.Provider value={{ me, logout: () => void logout() }}>
+      <ToastProvider>
+        <Layout me={me} onLogout={() => void logout()}>
+          <Routes
+            routes={[
+              { path: "/admin", render: () => <InboxPage /> },
+              { path: "/admin/orders", render: () => <OrdersPage /> },
+              { path: "/admin/orders/new", render: () => <NewOrderPage /> },
+              { path: "/admin/orders/:id", render: (p) => <OrderDetailPage id={p.id!} /> },
+              { path: "/admin/collections", render: () => <CollectionsPage /> },
+              { path: "/admin/customers", render: () => <CustomersPage /> },
+              { path: "/admin/customers/:id", render: (p) => <CustomerDetailPage id={p.id!} /> },
+              { path: "/admin/catalog", render: () => <CatalogPage /> },
+              { path: "/admin/prices", render: () => <PriceListsPage /> },
+              { path: "/admin/picking", render: () => <PickingPage /> },
+              { path: "/admin/sync", render: () => <SyncPage /> },
+              { path: "/admin/settings", render: () => <SettingsPage /> },
+              { path: "/admin/users", render: () => <UsersPage /> },
+              { path: "/admin/audit", render: () => <AuditPage /> },
+              { path: "/admin/simulator", render: () => <SimulatorPage /> },
+            ]}
+            fallback={<InboxPage />}
+          />
+        </Layout>
+      </ToastProvider>
+    </AdminContext.Provider>
   );
 }

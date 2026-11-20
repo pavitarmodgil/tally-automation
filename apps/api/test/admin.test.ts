@@ -466,7 +466,7 @@ describe("catalog, customers, CSV, registrations, settings, users, audit", () =>
       password: "brand new passphrase",
     });
     assert.equal(reset.status, 200);
-    assert.equal((await desk.get("/api/admin/me")).status, 401);
+    assert.equal((await desk.get("/api/admin/me")).body.user, null);
     const deactivated = await owner.patch(`/api/admin/users/${created.body.user.id}`, {
       active: false,
       name: "Desk 2",

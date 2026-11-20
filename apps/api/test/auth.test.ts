@@ -80,7 +80,7 @@ describe("staff auth, sessions and CSRF", () => {
   it("requires a session for admin routes (401) and the CSRF header for writes (403)", async () => {
     const anon = new Client(t.url);
     assert.equal((await anon.get("/api/admin/orders")).status, 401);
-    assert.equal((await anon.get("/api/admin/me")).status, 401);
+    assert.equal((await anon.get("/api/admin/me")).body.user, null);
     const c = await loginAs(t, "owner");
     c.csrfHeader = false;
     const noHeader = await c.post("/api/admin/categories", { name: "X" });
@@ -127,7 +127,7 @@ describe("staff auth, sessions and CSRF", () => {
       200,
     );
     assert.equal((await a.get("/api/admin/me")).status, 200);
-    assert.equal((await b.get("/api/admin/me")).status, 401);
+    assert.equal((await b.get("/api/admin/me")).body.user, null);
     const again = new Client(t.url);
     assert.equal(
       (
@@ -147,7 +147,7 @@ describe("staff auth, sessions and CSRF", () => {
       { kind: "staff" },
       { $set: { expiresAt: new Date(Date.now() - 1000) } },
     );
-    assert.equal((await c.get("/api/admin/me")).status, 401);
+    assert.equal((await c.get("/api/admin/me")).body.user, null);
     assert.ok(token);
   });
 });

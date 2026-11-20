@@ -10,7 +10,6 @@ import {
   setSessionCookie,
 } from "../../http/cookies.ts";
 import { STAFF_POLICY, staffSession, type RouteInfo } from "../../http/guard.ts";
-import { unauthorized } from "../../http/errors.ts";
 import { createSession, deleteSession, revokeSessions } from "../../services/sessions.ts";
 import { changeOwnPassword, login, publicUser } from "../../services/users.ts";
 import { audit } from "../../services/audit.ts";
@@ -58,13 +57,18 @@ export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
 
   registry.push({ method: "GET", path: "/api/admin/me", access: { kind: "staff-any" } });
   router.get("/me", staffSession(ctx, false), async (req, res) => {
-    if (!req.staff) throw unauthorized();
+    // Signed out is a normal state for this probe (login page): 200, not 401.
+    if (!req.staff) {
+      res.json({ user: null });
+      return;
+    }
     const settings = await getSettings(ctx);
     res.json({
       user: publicUser(req.staff),
       permissions: PERMISSIONS.filter((p) => can(req.staff!.role, p)),
       business: { name: settings.business.name, initials: settings.business.initials },
       accountingMode: settings.accounting.mode,
+      rejectReasons: settings.orders.rejectReasons,
       demo: ctx.config.DEMO_MODE,
       simulator: Boolean(ctx.simulator),
     });
