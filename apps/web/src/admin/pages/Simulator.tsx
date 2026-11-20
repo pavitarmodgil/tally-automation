@@ -51,29 +51,29 @@ export function SimulatorPage() {
     state.data?.customers.find((c) => c.phones.includes(p))?.displayName ?? "Unregistered";
   return (
     <>
-      <PageHeader title="WhatsApp simulator">
-        <label htmlFor="sim-phone" className="small muted">
-          Customer phone
-        </label>
-        <select
-          id="sim-phone"
-          className="select"
-          style={{ maxWidth: 320 }}
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        >
-          {(state.data?.phones ?? [phone]).map((p) => (
-            <option key={p} value={p}>
-              {p} · {label(p)}
-            </option>
-          ))}
-          <option value="+919000000077">+919000000077 · new number</option>
-        </select>
-      </PageHeader>
-      <p className="small muted" style={{ marginBottom: 12 }}>
-        Messages go through the same signed webhook as Meta's. Try "hi", "order", "repeat", "10
-        kulfi 2 fries", "balance", "STOP".
-      </p>
+      <PageHeader title="WhatsApp simulator" />
+      <div className="stack" style={{ maxWidth: 560, marginBottom: 12 }}>
+        <p className="small muted">
+          Messages go through the same signed webhook as Meta's. Try "hi", "order", "repeat", "10
+          kulfi 2 fries", "balance", "STOP".
+        </p>
+        <div className="field">
+          <label htmlFor="sim-phone">Customer phone</label>
+          <select
+            id="sim-phone"
+            className="select"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          >
+            {(state.data?.phones ?? [phone]).map((p) => (
+              <option key={p} value={p}>
+                {p} · {label(p)}
+              </option>
+            ))}
+            <option value="+919000000077">+919000000077 · new number</option>
+          </select>
+        </div>
+      </div>
       <Loaded state={state}>
         {() => (
           <div className="stack" style={{ maxWidth: 560 }}>

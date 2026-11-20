@@ -17,7 +17,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
-import { OfflineBanner, ToastProvider } from "../components/ui.tsx";
+import { EmptyState, OfflineBanner, ToastProvider } from "../components/ui.tsx";
 import { ApiError, get, post } from "../lib/api.ts";
 import { Link, Routes, useRouter } from "../lib/router.tsx";
 import { AdminContext, type AdminMe } from "./lib.tsx";
@@ -213,7 +213,13 @@ export default function AdminApp() {
               { path: "/admin/audit", render: () => <AuditPage /> },
               { path: "/admin/simulator", render: () => <SimulatorPage /> },
             ]}
-            fallback={<InboxPage />}
+            fallback={
+              <EmptyState title="This page doesn't exist">
+                <Link className="btn" to="/admin">
+                  Go to the inbox
+                </Link>
+              </EmptyState>
+            }
           />
         </Layout>
       </ToastProvider>

@@ -92,11 +92,15 @@
     width: min(280px, 85vw);
     z-index: 35;
     transform: translateX(-100%);
-    transition: transform var(--t);
-    box-shadow: var(--shadow-pop);
+    visibility: hidden;
+    transition:
+      transform var(--t),
+      visibility var(--t);
   }
   .a-side.open {
     transform: none;
+    visibility: visible;
+    box-shadow: var(--shadow-pop);
   }
   .a-main {
     padding: var(--s4);
@@ -180,12 +184,44 @@ table.data a {
 }
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
   gap: var(--s3);
+}
+.grid-2 > * {
+  min-width: 0;
 }
 @media (max-width: 900px) {
   .grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+}
+.filters .field {
+  flex: 1 1 140px;
+  max-width: 180px;
+}
+.filters .field.grow {
+  flex: 2 1 240px;
+  max-width: 320px;
+}
+.filters .input {
+  min-width: 0;
+}
+.filters .field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+@media (max-width: 600px) {
+  .filters .field,
+  .filters .field.grow {
+    max-width: none;
   }
 }
 .stat {
@@ -315,4 +351,7 @@ a.stat:hover {
 }
 .bad-text {
   color: var(--bad-ink);
+}
+.nowrap {
+  white-space: nowrap;
 }

@@ -124,46 +124,42 @@ export function OrdersPage() {
         ))}
       </div>
       <form
-        className="row wrap no-print"
-        style={{ marginBottom: 12 }}
+        className="filters no-print"
         onSubmit={(e) => {
           e.preventDefault();
           void load();
         }}
       >
-        <label className="sr-only" htmlFor="o-search">
-          Search orders
-        </label>
-        <input
-          id="o-search"
-          className="input"
-          style={{ maxWidth: 280 }}
-          placeholder="Customer, #order or invoice"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <label className="small muted" htmlFor="o-from">
-          From
-        </label>
-        <input
-          id="o-from"
-          className="input"
-          style={{ maxWidth: 160 }}
-          type="date"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-        />
-        <label className="small muted" htmlFor="o-to">
-          To
-        </label>
-        <input
-          id="o-to"
-          className="input"
-          style={{ maxWidth: 160 }}
-          type="date"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-        />
+        <div className="field grow">
+          <label htmlFor="o-search">Search</label>
+          <input
+            id="o-search"
+            className="input"
+            placeholder="Customer, #order or invoice"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="o-from">From</label>
+          <input
+            id="o-from"
+            className="input"
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="o-to">To</label>
+          <input
+            id="o-to"
+            className="input"
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </div>
         <Button type="submit">Search</Button>
         {tab === "review" && can("orders.approve") && selected.size ? (
           <Button variant="primary" onClick={() => void bulkApprove()}>

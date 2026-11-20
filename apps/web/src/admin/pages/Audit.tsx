@@ -58,8 +58,8 @@ export function AuditPage() {
               <tbody>
                 {d.entries.map((e) => (
                   <tr key={e.id}>
-                    <td className="small muted">{fmtDateTime(e.at)}</td>
-                    <td className="small">{e.actor.name}</td>
+                    <td className="small muted nowrap">{fmtDateTime(e.at)}</td>
+                    <td className="small nowrap">{e.actor.name}</td>
                     <td>
                       <span className="mono small">{e.action}</span>
                       <div className="muted small">

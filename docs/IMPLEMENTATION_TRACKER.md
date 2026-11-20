@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M6 — admin web (`apps/web/src/admin/`): login, inbox dashboard, orders list/detail/actions, new order, collections, customers (+registrations, CSV), catalog, price lists, settings, users, sync page, picking/slip/statement print, audit log, WhatsApp simulator; Vitest for order detail + receipt actions; browser check incl. 375 px. M4 COULD items (Twilio adapter, LLM parser, transcription) deferred.
+**Next up:** M7 — `docs/PARITY_CHECKLIST.md` mapping every legacy capability to its rebuild route and test; then ONE commit deleting `backend/` and `frontend/` (fictional demo data only) and dropping them from the ESLint/Prettier ignores. Then M8 polish/a11y/perf and M9 packaging/security/docs/FINAL_STATUS. Deferred: M4 COULD items (Twilio adapter, LLM parser, transcription), AW-21 dark theme.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -152,26 +152,26 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| AW-01 | Login | MUST | Proposed | |
-| AW-02 | Inbox dashboard | MUST | Proposed | |
-| AW-03 | Orders list: tabs, search, filters, cursor pagination, bulk approve | MUST | Proposed | |
-| AW-04 | Order detail + actions + timeline | MUST | Proposed | |
-| AW-05 | New order for a customer | MUST | Proposed | |
-| AW-06 | Collections (balances, overdue, pending, record receipt, reminder, statement, adjustments) | MUST | Proposed | |
-| AW-07 | Customers (+ detail, send link, CSV) | MUST | Proposed | |
-| AW-08 | Catalog (+ categories, CSV, inline toggles) | MUST | Proposed | |
-| AW-09 | Price lists grid | MUST | Proposed | |
-| AW-10 | Settings (all sections) | MUST | Proposed | |
-| AW-11 | Users (owner) | MUST | Proposed | |
-| AW-12 | Accounting sync page | MUST | Proposed | |
-| AW-13 | Picking summary + print | MUST | Proposed | |
-| AW-14 | Slip print, statements | MUST | Proposed | |
-| AW-15 | Audit log (owner) | MUST | Proposed | |
-| AW-16 | WhatsApp simulator page (demo/dev only) | MUST | Proposed | |
-| AW-17 | Pending registrations | MUST | Proposed | |
-| AW-18 | Responsive to 375 px; keyboard paths | MUST | Proposed | |
-| AW-19 | Vitest: order detail, receipt actions | MUST | Proposed | |
-| AW-20 | Browser-verified | MUST | Proposed | |
+| AW-01 | Login | MUST | Tested | Vitest "shows the login page when signed out and signs in"; API auth tests (lockout, roles x routes); browser: owner login, `/api/admin/me` answers 200 with `user:null` when signed out |
+| AW-02 | Inbox dashboard | MUST | Tested | API "dashboard counts lead to actions"; browser 1280 + 375 (`docs/screenshots/admin-inbox-*.jpg`): Tally connected, to review, sync problems, "I've paid", overdue, today's orders, 7-day chart |
+| AW-03 | Orders list: tabs, search, filters, cursor pagination, bulk approve | MUST | Tested | API orders tests (tabs, search, cursor, bulk approve); browser: tabs + search/date filters at 1280 and 375 (`admin-orders-375.jpg`) |
+| AW-04 | Order detail + actions + timeline | MUST | Tested | Vitest: tax breakdown, quantity edit, approve, reject with reason; browser: #1007 approved → invoice DF/26-27/0007 → "In Tally" within one round, timeline shows the WhatsApp sends (`admin-order-1280.jpg`) |
+| AW-05 | New order for a customer | MUST | Tested | API staff-order tests (server pricing, auto-approve setting); browser: new-order page renders the catalog with steppers and a summary |
+| AW-06 | Collections (balances, overdue, pending, record receipt, reminder, statement, adjustments) | MUST | Tested | Vitest "confirms an 'I've paid' and records a payment"; API collections tests (oldest-first allocation, ageing, adjustments manager+, statement, payment request, salesman scope); browser: balances, ageing buckets, recent receipts |
+| AW-07 | Customers (+ detail, send link, CSV) | MUST | Tested | API customers + CSV round-trip tests; browser: list with ledger, phones, GSTIN/state, credit; detail page, send link, Export/Import CSV |
+| AW-08 | Catalog (+ categories, CSV, inline toggles) | MUST | Tested | API items tests (validation, duplicate Tally names, inline toggles) + CSV; browser: catalog table with Tally name/unit, GST, rules, active/in-stock toggles |
+| AW-09 | Price lists grid | MUST | Tested | API "price lists and customer-specific prices"; browser: item x list grid at `/admin/prices` with base-price placeholders |
+| AW-10 | Settings (all sections) | MUST | Tested | API settings test (owner-only, number formats, GSTIN/state consistency); browser: business, invoicing, Tally, WhatsApp, reminder sections |
+| AW-11 | Users (owner) | MUST | Tested | API users test (owner manages staff, last owner kept, reset revokes sessions); browser: role select and active toggle, own row disabled |
+| AW-12 | Accounting sync page | MUST | Tested | API sync overview/retry/resolve tests; browser: connected banner, counts (9 synced), Tally names check, recent list (`admin-sync-1280.jpg`) |
+| AW-13 | Picking summary + print | MUST | Tested | API picking test; browser: item totals across 3 approved orders + per-order slips; print view 200 text/html |
+| AW-14 | Slip print, statements | MUST | Tested | API document tests; browser fetch: slip, invoice HTML, invoice PDF (application/pdf), statement all 200 |
+| AW-15 | Audit log (owner) | MUST | Tested | API "audit log records changes with before/after and redacts secrets"; browser: audit table with filter (timestamps kept on one line) |
+| AW-16 | WhatsApp simulator page (demo/dev only) | MUST | Tested | API WhatsApp tests drive the simulator; browser: "10 kulfi 2 fries" → parsed draft with a "Review & confirm" link (`admin-simulator-1280.jpg`) |
+| AW-17 | Pending registrations | MUST | Tested | API "registrations can be approved into customers or dismissed"; browser: Customers → "New numbers" tab |
+| AW-18 | Responsive to 375 px; keyboard paths | MUST | Tested | Browser at 375: drawer opens/closes, closed drawer is hidden from the tab order, no horizontal page scroll (`scrollWidth` 375). Found + fixed: order detail overflowed, stat cards one per row, filter labels beside inputs, drawer shadow showing while closed |
+| AW-19 | Vitest: order detail, receipt actions | MUST | Tested | `src/test/admin.test.tsx`: order detail (edit, approve, reject), collections (confirm "I've paid", record payment), login; 12 web tests pass |
+| AW-20 | Browser-verified | MUST | Tested | Browser run 2026-11-20 over every admin page in `npm run demo`; no failed requests. Found + fixed: unknown admin URLs silently showed the inbox (now a not-found page); simulator phone picker moved next to the chat |
 | AW-21 | Admin dark theme | COULD | Proposed | |
 
 ## M7 · Parity & legacy removal
@@ -236,4 +236,5 @@ Last updated: 2026-11-20
 | 2026-11-20 | M1 package tests | core 306 tests (99.5% lines), tally 60 (100%), whatsapp 35 (100%) |
 | 2026-11-20 | (legacy baseline) Frontend lint / build | Pass / pass (281 kB JS) |
 | 2026-11-20 | (legacy baseline) `npm audit` both apps | 16 advisories (2 critical) |
+| 2026-11-20 | M6 admin browser run (1280 + 375) | every page renders; approve → In Tally; simulator parses a text order |
 | 2026-03-29 | (legacy, from `backend/logs/app.log`) Tally push | 3 vouchers created, 0 errors |
