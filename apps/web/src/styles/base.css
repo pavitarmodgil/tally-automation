@@ -97,6 +97,24 @@ textarea {
   outline-offset: 2px;
   border-radius: 4px;
 }
+main:focus {
+  outline: none;
+}
+.skip-link {
+  position: absolute;
+  left: var(--s2);
+  top: -100px;
+  z-index: 100;
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: var(--s2);
+}
 
 .num,
 .money {

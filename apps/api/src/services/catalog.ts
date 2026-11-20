@@ -231,7 +231,7 @@ export async function createPriceList(
     await ctx.col.priceLists.insertOne(doc);
   } catch (err) {
     if ((err as { code?: number }).code === 11000)
-      throw conflict("DUPLICATE_NAME", "A price list with this name exists.");
+      throw conflict("DUPLICATE_NAME", "A price list with this name already exists.");
     throw err;
   }
   await audit(

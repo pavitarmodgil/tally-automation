@@ -264,7 +264,8 @@ export function encodeCursor(o: Pick<OrderDoc, "createdAt" | "_id">): string {
 function decodeCursor(cursor: string): { createdAt: Date; id: string } {
   const [at, id] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
   const createdAt = new Date(at ?? "");
-  if (!id || Number.isNaN(createdAt.getTime())) throw badRequest("Invalid cursor.");
+  if (!id || Number.isNaN(createdAt.getTime()))
+    throw badRequest("That page of results has expired. Reload the list.");
   return { createdAt, id };
 }
 

@@ -4,6 +4,9 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- M8 polish (2026-11-20): gzip compression for every text response; out-of-stock rows keep full text contrast; admin skip link, Escape closes the drawer; admin order totals right-aligned; 7-day chart labelled; thermal invoice really prints at 80 mm; slip/picking tick column; print break rules; two API messages reworded. `npm run perf` (500 items / 200 customers / 5,000 orders) and `npm run lighthouse`; results in `docs/QUALITY_REPORT.md`.
+
 ### Removed
 - Legacy prototype `backend/` and `frontend/` (2026-11-20), after the parity checklist (`docs/PARITY_CHECKLIST.md`) showed every capability exists in the rebuild. `backend/data/*.json` (real customer data) went with it; demo data is fictional. Git history keeps the old code.
 

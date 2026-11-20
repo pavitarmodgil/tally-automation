@@ -44,6 +44,10 @@ function Stat({
   );
 }
 
+/** "2026-11-20" → "Fri" (the date is already an IST business date). */
+const weekday = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
+
 export function InboxPage() {
   const { me, can } = useAdmin();
   const state = useLoad<Dashboard>("/api/admin/dashboard");
@@ -128,7 +132,12 @@ export function InboxPage() {
               <section className="card">
                 <div className="spread">
                   <h2>Last 7 days</h2>
-                  <span className="muted small">order value</span>
+                  <span className="muted small">
+                    order value{" "}
+                    <strong className="money">
+                      {rupees(d.last7Days.reduce((sum, x) => sum + x.valuePaise, 0))}
+                    </strong>
+                  </span>
                 </div>
                 <div
                   className="sparkline"
@@ -136,11 +145,10 @@ export function InboxPage() {
                   aria-label={`Order value per day: ${d.last7Days.map((x) => `${x.date} ${rupees(x.valuePaise)}`).join(", ")}`}
                 >
                   {d.last7Days.map((x) => (
-                    <span
-                      key={x.date}
-                      style={{ height: `${Math.max(4, (x.valuePaise / max) * 100)}%` }}
-                      title={`${x.date}: ${rupees(x.valuePaise)}`}
-                    />
+                    <div key={x.date} className="bar" title={`${x.date}: ${rupees(x.valuePaise)}`}>
+                      <span style={{ height: `${Math.max(4, (x.valuePaise / max) * 100)}%` }} />
+                      <small aria-hidden="true">{weekday(x.date)}</small>
+                    </div>
                   ))}
                 </div>
               </section>

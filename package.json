@@ -21,6 +21,8 @@
   "scripts": {
     "dev": "node tools/dev.ts",
     "demo": "node tools/demo.ts",
+    "perf": "node tools/perf.ts",
+    "lighthouse": "node tools/lighthouse.ts",
     "build": "npm run build -w @tally/web",
     "start": "node apps/api/src/main.ts",
     "test": "npm run test --workspaces --if-present",

@@ -272,7 +272,7 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                 <Button onClick={() => setEdit(null)}>Discard</Button>
               </div>
             ) : null}
-            <dl className="kv" style={{ marginTop: 12, justifyContent: "end" }}>
+            <dl className="kv sum">
               <dt>Taxable value</dt>
               <dd className="money">{rupees(t.taxablePaise)}</dd>
               {o.pricing.interstate ? (
@@ -294,12 +294,8 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                   <dd className="money">{rupees(t.roundOffPaise)}</dd>
                 </>
               ) : null}
-              <dt>
-                <strong>Total</strong>
-              </dt>
-              <dd className="money">
-                <strong>{rupees(t.grandTotalPaise)}</strong>
-              </dd>
+              <dt className="grand">Total</dt>
+              <dd className="money grand">{rupees(t.grandTotalPaise)}</dd>
             </dl>
           </section>
           <section className="card stack">

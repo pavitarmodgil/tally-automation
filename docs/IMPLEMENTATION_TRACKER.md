@@ -1,6 +1,6 @@
-# Implementation Tracker — Tally Automation v1 (rebuild)
+#undefinedTestedundefinedTestedundefinedTestedundefinedTestedundefinedTested | All UI strings + every API error message reviewed; two reworded (cursor, duplicate price list). `docs/QUALITY_REPORT.md` § Copy review || Printed to PDF via headless Chrome with CSS page sizes and read back: invoice A4 1 page; thermal invoice now really 80 mm (named `@page thermal`; was printing A4); slip + picking tick column fixed (was ¼ of the width); statement A4; no split rows/boxes, headers repeat. `docs/QUALITY_REPORT.md` § Print || Lighthouse 13.6.0 mobile (`npm run lighthouse`), final run: shop / orders / account accessibility **100 / 100 / 100**, performance 100 / 100 / 100, best practices 100. First run was 96 on shop (contrast), fixed. Details + earlier runs in `docs/QUALITY_REPORT.md` || Out-of-stock rows no longer use opacity (contrast 2.6:1 → full); admin skip link; Escape closes the drawer and returns focus; closed drawer out of the tab order; Show/Hide password with `aria-pressed`; focus-visible, aria-live (cart total, toasts, admin new-order total, simulator), reduced motion already in place. Browser-verified (skip link focuses `main`; Escape → focus on the menu button) || Admin order totals right-aligned like the invoice; 7-day chart gains weekday labels + weekly total (was hover-only); inbox tiles all link to an action; simulator, filters, stat grid, audit columns tidied (M6); not-found page. Browser-checked at 1280/375 |Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M8 — design-consistency + a11y pass (focus, labels, aria-live, contrast, reduced motion), Lighthouse a11y on shop/orders/account (real scores), perf fixture 500 items / 200 customers / 5,000 orders (honest timings), print styles (invoice A4 + narrow, slip, picking, statement), copy review. Then M9 packaging/security/docs/FINAL_STATUS. Deferred: M4 COULD items, AW-21 dark theme.
+**Next up:** M9 — finish docs (README with Mermaid, ARCHITECTURE, ACCOUNTING_INTEGRATION, INVOICING_AND_GST, WHATSAPP, SECURITY; update PROJECT_OVERVIEW, PRODUCT_VISION, IMPROVEMENT_ROADMAP, DEPLOYMENT_GUIDE, TECHNICAL_AUDIT Resolution column, RESUME_HIGHLIGHTS), verify Dockerfile steps without Docker, npm audit, security review, final screenshots, FINAL_STATUS. Done in M9 so far: Dockerfile, render.yaml, bridge packaging (+ e2e test), OWNER_CHECKLIST.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -188,7 +188,7 @@ Last updated: 2026-11-20
 | Q-01 | Design-consistency pass | MUST | Proposed | |
 | Q-02 | Accessibility fixes (focus, labels, aria-live, contrast, reduced motion) | MUST | Proposed | |
 | Q-03 | Lighthouse a11y ≥ 90 on shop, orders, account (scores reported) | MUST | Proposed | |
-| Q-04 | Perf fixture 500 items / 200 customers / 5,000 orders (timings reported) | MUST | Proposed | |
+| Q-04 | Perf fixture 500 items / 200 customers / 5,000 orders (timings reported) | MUST | Tested | `npm run perf` (`tools/perf.ts`) builds the fixture through the service layer and times 19 endpoints × 30: every median < 100 ms, worst p95 137 ms (picking summary, oversized backlog). Found + fixed: responses weren't compressed (gzip added; entry JS 268 kB → 83 kB on the wire). Full table + machine in `docs/QUALITY_REPORT.md` |
 | Q-05 | Print styles: invoice A4 + narrow, slip, picking, statement | MUST | Proposed | |
 | Q-06 | Copy review | MUST | Proposed | |
 

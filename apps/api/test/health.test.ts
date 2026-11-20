@@ -38,6 +38,16 @@ describe("health and readiness", () => {
     assert.equal(res.headers.get("x-powered-by"), null);
   });
 
+  it("compresses text responses when the client accepts gzip", async () => {
+    // The print stylesheet is > 1 kB of text, so it is worth compressing.
+    const res = await fetch(`${t.url}/api/docs/print.css`, {
+      headers: { "accept-encoding": "gzip" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-encoding"), "gzip");
+    assert.match(await res.text(), /@page thermal/);
+  });
+
   it("/ready is 503 when the db is down", async () => {
     await t.ctx.client.close(true);
     const res = await fetch(`${t.url}/ready`);

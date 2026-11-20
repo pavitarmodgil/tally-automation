@@ -16,7 +16,7 @@ export function renderSlip(order: OrderDoc, settings: Settings, phone?: string):
   const rows = order.pricing.lines
     .map(
       (l) =>
-        `<tr><td><span class="check" aria-label="packed"></span></td><td>${h(l.displayName)}<div class="muted">${h(l.tallyName)}</div></td><td class="num"><strong>${l.qty}</strong> ${h(l.unit)}</td></tr>`,
+        `<tr><td class="tick"><span class="check"></span></td><td>${h(l.displayName)}<div class="muted">${h(l.tallyName)}</div></td><td class="num"><strong>${l.qty}</strong> ${h(l.unit)}</td></tr>`,
     )
     .join("");
   return page(
@@ -27,7 +27,7 @@ export function renderSlip(order: OrderDoc, settings: Settings, phone?: string):
 <div class="box"><h3>Delivery</h3><div class="kv"><span>Requested</span><span>${order.requestedDate ? date(order.requestedDate) : "As soon as possible"}</span><span>Lines</span><span>${order.pricing.lines.length}</span></div></div></section>
 ${order.customerNote ? `<p class="note"><strong>Customer note:</strong> ${h(order.customerNote)}</p>` : ""}
 ${order.internalNote ? `<p class="note"><strong>Internal note:</strong> ${h(order.internalNote)}</p>` : ""}
-<table><thead><tr><th></th><th>Item</th><th class="num">Qty</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th class="tick"><span class="sr-only">Packed</span></th><th>Item</th><th class="num">Qty</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="sign"><div class="line">Packed by</div></div>`,
   );
 }
@@ -65,7 +65,7 @@ export function renderPicking(day: IsoDate, orders: OrderDoc[], settings: Settin
   const rows = pickingRows(orders)
     .map(
       (r) =>
-        `<tr><td><span class="check"></span></td><td>${h(r.displayName)}<div class="muted">${h(r.tallyName)}</div></td><td class="num"><strong>${r.qty}</strong> ${h(r.unit)}</td><td class="num">${r.orders}</td></tr>`,
+        `<tr><td class="tick"><span class="check"></span></td><td>${h(r.displayName)}<div class="muted">${h(r.tallyName)}</div></td><td class="num"><strong>${r.qty}</strong> ${h(r.unit)}</td><td class="num">${r.orders}</td></tr>`,
     )
     .join("");
   const list = orders
@@ -77,7 +77,7 @@ export function renderPicking(day: IsoDate, orders: OrderDoc[], settings: Settin
   return page(
     `Picking ${day}`,
     `<header class="head"><div><h1>Picking summary</h1><div class="muted">${h(settings.business.name)}</div></div><div class="title"><h1>${date(day)}</h1><div>${orders.length} orders</div></div></header>
-${orders.length === 0 ? `<p>No approved orders are waiting to be packed.</p>` : `<table><thead><tr><th></th><th>Item</th><th class="num">Total qty</th><th class="num">Orders</th></tr></thead><tbody>${rows}</tbody></table><h2>Orders included</h2><ul>${list}</ul>`}`,
+${orders.length === 0 ? `<p>No approved orders are waiting to be packed.</p>` : `<table><thead><tr><th class="tick"><span class="sr-only">Packed</span></th><th>Item</th><th class="num">Total qty</th><th class="num">Orders</th></tr></thead><tbody>${rows}</tbody></table><h2>Orders included</h2><ul>${list}</ul>`}`,
   );
 }
 

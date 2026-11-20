@@ -121,8 +121,13 @@
   padding: var(--s3) var(--s3) var(--s3) var(--s4);
   min-height: 72px;
 }
+/* Out of stock: quieter, but every word keeps full text contrast (no opacity). */
 .item-row.oos {
-  opacity: 0.6;
+  background: var(--surface-2);
+}
+.item-row.oos .item-name {
+  color: var(--ink-2);
+  font-weight: 500;
 }
 .item-name {
   font-weight: 600;

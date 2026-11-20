@@ -1,5 +1,5 @@
 /** Admin app at /admin (lazy chunk). Desktop-first, usable at 375 px. */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Banknote,
   ClipboardList,
@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { EmptyState, OfflineBanner, ToastProvider } from "../components/ui.tsx";
-import { ApiError, get, post } from "../lib/api.ts";
+import { get, post } from "../lib/api.ts";
 import { Link, Routes, useRouter } from "../lib/router.tsx";
 import { AdminContext, type AdminMe } from "./lib.tsx";
 import { LoginPage } from "./pages/Login.tsx";
@@ -99,15 +99,30 @@ function Layout({
 }) {
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menuBtn.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   const items = NAV.filter((n) => me.permissions.includes(n.perm) && (!n.show || n.show(me)));
   const active = (to: string) =>
     to === "/admin" ? path === "/admin" || path === "/admin/" : path.startsWith(to);
   return (
     <div className="a-app">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <OfflineBanner />
       <header className="a-topbar">
         <button
+          ref={menuBtn}
           type="button"
           className="icon-btn a-menu-btn"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -143,7 +158,7 @@ function Layout({
           </button>
         </div>
       </nav>
-      <main className="a-main" id="main">
+      <main className="a-main" id="main" tabIndex={-1}>
         {children}
       </main>
     </div>
@@ -163,9 +178,9 @@ export default function AdminApp() {
       }
       setMe(r as AdminMe);
       setState("ready");
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setState("login");
-      else setState("login");
+    } catch {
+      // Signed out (401) or the API is unreachable: either way, show the sign-in page.
+      setState("login");
     }
   }, []);
   useEffect(() => {

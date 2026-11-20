@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import compression from "compression";
 import express, { type Express, type Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -86,6 +87,9 @@ export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Expr
       crossOriginEmbedderPolicy: false,
     }),
   );
+
+  // gzip text responses (JSON, HTML, JS, CSS): the customer bundle is 268 kB raw, 84 kB gzipped.
+  app.use(compression());
 
   app.use(healthRoutes(ctx));
 

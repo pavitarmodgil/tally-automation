@@ -241,15 +241,28 @@ a.stat:hover {
 }
 .sparkline {
   display: flex;
-  align-items: flex-end;
   gap: 4px;
-  height: 48px;
+  height: 72px;
+  margin-top: var(--s2);
 }
-.sparkline span {
+.sparkline .bar {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 2px;
+}
+.sparkline .bar span {
   background: var(--accent-soft);
   border-top: 2px solid var(--accent);
   min-height: 2px;
+  max-height: calc(100% - 18px);
+}
+.sparkline .bar small {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink-3);
 }
 .kv {
   display: grid;
@@ -263,6 +276,21 @@ a.stat:hover {
 }
 .kv dd {
   margin: 0;
+}
+/* Money summary under a table: right-aligned, like the invoice. */
+.kv.sum {
+  grid-template-columns: 1fr auto;
+  width: min(100%, 320px);
+  margin: var(--s3) 0 0 auto;
+}
+.kv.sum dd {
+  text-align: right;
+}
+.kv.sum .grand {
+  border-top: 2px solid var(--ink);
+  padding-top: var(--s1);
+  font-weight: 700;
+  color: var(--ink);
 }
 .form-grid {
   display: grid;

@@ -17,6 +17,7 @@
     "@tally/core": "1.0.0",
     "@tally/tally": "1.0.0",
     "@tally/whatsapp": "1.0.0",
+    "compression": "^1.8.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@tally/fake-tally": "1.0.0",
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/pdfkit": "^0.17.7",
     "@types/qrcode": "^1.5.6",

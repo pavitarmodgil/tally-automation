@@ -73,6 +73,8 @@ tfoot td { border-bottom: none; }
 .footer { margin-top: 18px; font-size: 11px; color: var(--muted); }
 .watermark { position: fixed; inset: 40% 0 auto; text-align: center; font-size: 96px; font-weight: 800; color: rgba(185,28,28,.14); transform: rotate(-20deg); pointer-events: none; }
 .check { width: 18px; height: 18px; border: 1.5px solid var(--ink); display: inline-block; }
+th.tick, td.tick { width: 30px; padding-right: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .toolbar { max-width: 210mm; margin: 12px auto 0; display: flex; gap: 8px; justify-content: flex-end; }
 .toolbar a { color: var(--accent); font-weight: 600; }
 body.narrow .sheet { max-width: 80mm; padding: 4mm; font-size: 11px; }
@@ -81,12 +83,17 @@ body.narrow .head { flex-direction: column; }
 body.narrow .head .title { text-align: left; }
 body.narrow .wide-only { display: none; }
 @media (max-width: 640px) { .sheet { margin: 0; border: none; padding: 16px; } .grid { grid-template-columns: 1fr; } .scroll { overflow-x: auto; } }
+@page { size: A4; margin: 12mm; }
+/* Thermal roll: a named page (@page can't be scoped by a body class). 80 mm wide; roll printers trim the blank length. */
+@page thermal { size: 80mm 297mm; margin: 3mm; }
 @media print {
-  body.doc { background: #fff; }
-  .sheet { margin: 0; border: none; max-width: none; padding: 0; }
+  body.doc { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body.narrow { page: thermal; }
+  .sheet, body.narrow .sheet { margin: 0; border: none; max-width: none; padding: 0; }
   .toolbar { display: none; }
-  @page { size: A4; margin: 12mm; }
-  body.narrow { width: 80mm; }
-  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  tr, .box, .totals, .sign, .head { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
 }
 `;
