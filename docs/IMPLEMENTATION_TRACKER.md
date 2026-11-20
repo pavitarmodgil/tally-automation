@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M2 remainder — `tools/create-user.ts`, `tools/seed-demo.ts`, `tools/migrate-legacy.ts` (A-27, A-28), scheduler with Mongo lease lock (A-29); then M3 (bridge, outbox endpoints, fake Tally).
+**Next up:** M3 — scheduler with Mongo lease lock (A-29), connector + bridge endpoints (heartbeat/claim/report), `apps/bridge` agent, direct transport, full fake Tally, lease expiry → unknown → existence check, XML download, sync admin routes.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -81,8 +81,9 @@ Last updated: 2026-11-20
 | A-24 | "I've paid" → pending receipt → staff confirm | MUST | Tested | `customer.test.ts` + `admin.test.ts` (pending never reduces balance; duplicate UTR 409) |
 | A-25 | Append-only audit log | MUST | Tested | `admin.test.ts` "audit" (before/after, secrets redacted) |
 | A-26 | CSV import/export (customers, items) | MUST | Tested | `admin.test.ts` "CSV": round trip, dry run, row errors, formula-injection guard |
-| A-27 | `tools/migrate-legacy.ts` (dry-run default, idempotent, fixtures only) | MUST | Proposed | |
-| A-28 | `tools/create-user.ts` | MUST | Proposed | |
+| A-27 | `tools/migrate-legacy.ts` (dry-run default, idempotent, fixtures only) | MUST | Tested | `tools/test/tools.test.ts`: dry run writes nothing, apply imports, re-run idempotent, legacy DB byte-identical; `finalPrice` treated as inclusive (300.60 × 10 → ₹3,006.00). Running on Atlas = owner action |
+| A-28 | `tools/create-user.ts` | MUST | Implemented — needs owner verification | uses the tested `createUser` service; password from `NEW_USER_PASSWORD` or hidden prompt; run against the real DB is an owner action |
+| A-31 | `tools/seed-demo.ts` (fictional Demo Frozen Foods, fake phones, refused in production) | MUST | Tested | `tools.test.ts` (6 customers, valid-format GSTINs, history orders, production refusal); `npm run demo` prints credentials + a customer link (manual run 2026-11-20) |
 | A-29 | Scheduler with Mongo lease lock | MUST | Proposed | |
 | A-30 | API coverage ≥ 80% | MUST | Tested | 58 API tests, 97.4% lines (2026-11-20) |
 

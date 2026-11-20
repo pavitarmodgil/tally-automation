@@ -7,8 +7,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { REPO_ROOT, createLogger, parseConfig, startServer } from "@tally/api";
+import { REPO_ROOT, createLogger, issueOrderLink, parseConfig, startServer } from "@tally/api";
 import { startFakeTally } from "@tally/fake-tally";
+import { DEMO_USERS, seedDemo } from "./seed-demo.ts";
 
 if (process.env.NODE_ENV === "production") {
   console.error("npm run demo is refused when NODE_ENV=production.");
@@ -53,11 +54,22 @@ const config = parseConfig({
 });
 
 const running = await startServer(config, { logger: createLogger(config.LOG_LEVEL) });
+console.log("Loading fictional demo data…");
+const seeded = await seedDemo(running.ctx);
+const link = await issueOrderLink(
+  running.ctx,
+  { kind: "system", id: "demo", name: "Demo" },
+  seeded.customers.sunrise!,
+);
+const pad = (s: string) => s.padEnd(10);
 
 console.log(`
   Tally Automation demo is running (offline; nothing leaves this machine)
 
   Admin          ${config.PUBLIC_BASE_URL}/admin
+${DEMO_USERS.map((u) => `                 ${pad(u.username)} / ${u.password}   (${u.name})`).join("\n")}
+  Customer link  ${link.url}
+                 (Sunrise Bakery; or use Admin → WhatsApp simulator and send "order" from +91 90000 00001)
   Fake Tally     ${tally.url}
 
   Press Ctrl+C to stop. All data is in memory and disappears on exit.
