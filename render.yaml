@@ -1,0 +1,54 @@
+# Example Render Blueprint — NOT applied. Deploying is an owner action
+# (docs/OWNER_CHECKLIST.md, docs/DEPLOYMENT_GUIDE.md). Review plan, region and
+# every value before use. Secrets are marked `sync: false`: Render asks for them
+# in the dashboard; they never belong in this file.
+services:
+  - type: web
+    name: tally-automation
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Mumbai/Singapore-adjacent regions keep latency low for Indian users; pick what your plan offers.
+    region: singapore
+    plan: starter
+    autoDeploy: false
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      # Your public https URL, e.g. https://orders.example.in (used in WhatsApp links and CSRF checks).
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # MongoDB Atlas connection string. Allow Render's outbound IPs in the Atlas network list.
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: tally_automation
+      # Signs order links and invoice links; at least 32 characters.
+      - key: APP_SECRET
+        generateValue: true
+      # Render puts one proxy in front of the app.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: LOG_LEVEL
+        value: info
+      # tally = post vouchers to TallyPrime; none = this app's invoices are final.
+      - key: ACCOUNTING_MODE
+        value: tally
+      # bridge = the Tally PC polls this server (no inbound port on the office network).
+      - key: TALLY_TRANSPORT
+        value: bridge
+      # meta once Meta setup is done (docs/WHATSAPP.md); disabled until then.
+      - key: WHATSAPP_PROVIDER
+        value: disabled
+      - key: WHATSAPP_GRAPH_VERSION
+        value: v26.0
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false

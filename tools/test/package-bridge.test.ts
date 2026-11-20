@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { startFakeTally, type FakeTally } from "@tally/fake-tally";
+import { rotateBridgeKey } from "../../apps/api/src/services/sync.ts";
+import { startTestServer, type TestServer } from "../../apps/api/test/helpers.ts";
+import { packageBridge } from "../package-bridge.ts";
+import { demoTallyMasters, seedDemo } from "../seed-demo.ts";
+
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile())
+    .map((e) => path.relative(dir, path.join(e.parentPath, e.name)));
+
+describe("packaged Tally Bridge (dist/tally-bridge)", () => {
+  let dir: string;
+  let tally: FakeTally;
+  let t: TestServer;
+  let child: ChildProcess | undefined;
+  before(async () => {
+    dir = mkdtempSync(path.join(tmpdir(), "tally-bridge-"));
+    packageBridge(dir);
+  });
+  after(async () => {
+    child?.kill();
+    await t?.close();
+    await tally?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("is plain JavaScript with no dependencies, and refuses to start without settings", () => {
+    const all = files(dir);
+    assert.equal(all.filter((f) => f.endsWith(".ts")).length, 0);
+    assert.ok(all.includes(path.join("bridge", "main.js")));
+    assert.ok(all.includes(".env.example") && all.includes("start-bridge.cmd"));
+    assert.ok(!all.some((f) => f.includes("node_modules")));
+    const run = spawnSync(process.execPath, [path.join(dir, "bridge", "main.js")], {
+      env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" },
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /Set BRIDGE_API_URL and BRIDGE_KEY/);
+  });
+
+  it("runs as its own process and posts the approved orders into Tally exactly once", async () => {
+    tally = await startFakeTally();
+    t = await startTestServer({ ACCOUNTING_MODE: "tally", TALLY_TRANSPORT: "bridge" });
+    const seeded = await seedDemo(t.ctx);
+    Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames));
+    const queued = await t.ctx.col.syncJobs.countDocuments({ state: "queued" });
+    assert.ok(queued >= 6, "the demo seed queues sales and receipt vouchers");
+    const key = await rotateBridgeKey(t.ctx, { kind: "system", id: "test", name: "Test" });
+    child = spawn(process.execPath, [path.join(dir, "bridge", "main.js")], {
+      env: {
+        PATH: process.env.PATH ?? "",
+        SystemRoot: process.env.SystemRoot ?? "",
+        BRIDGE_API_URL: t.url,
+        BRIDGE_KEY: key,
+        TALLY_URL: tally.url,
+        BRIDGE_POLL_MS: "100",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    child.stdout?.on("data", (b: Buffer) => (output += b.toString()));
+    child.stderr?.on("data", (b: Buffer) => (output += b.toString()));
+    const deadline = Date.now() + 20_000;
+    while (Date.now() < deadline) {
+      if ((await t.ctx.col.syncJobs.countDocuments({ state: "synced" })) === queued) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.equal(
+      await t.ctx.col.syncJobs.countDocuments({ state: "synced" }),
+      queued,
+      `bridge output:\n${output}`,
+    );
+    assert.equal(tally.vouchers.length, queued, "one voucher per job, no duplicates");
+    const bridge = await t.ctx.col.bridge.findOne({ _id: "bridge" });
+    assert.equal(bridge?.tallyReachable, true);
+    assert.match(output, /Tally Bridge \d/);
+  });
+});

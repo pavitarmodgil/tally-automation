@@ -4,6 +4,9 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- M9 packaging (2026-11-20): multi-stage `Dockerfile` + `.dockerignore`, example `render.yaml`, `npm run package:bridge` (the Tally Bridge as plain JavaScript with no dependencies, tested end to end as its own process), `docs/OWNER_CHECKLIST.md`.
+
 ### Changed
 - M8 polish (2026-11-20): gzip compression for every text response; out-of-stock rows keep full text contrast; admin skip link, Escape closes the drawer; admin order totals right-aligned; 7-day chart labelled; thermal invoice really prints at 80 mm; slip/picking tick column; print break rules; two API messages reworded. `npm run perf` (500 items / 200 customers / 5,000 orders) and `npm run lighthouse`; results in `docs/QUALITY_REPORT.md`.
 

@@ -5,7 +5,7 @@
  *
  * Environment (or a .env file next to this package):
  *   BRIDGE_API_URL   https://orders.example.com   (the hosted app)
- *   BRIDGE_KEY       key from Settings → Accounting → Bridge key
+ *   BRIDGE_KEY       key from Settings → Tally bridge key (admin web app)
  *   TALLY_URL        http://127.0.0.1:9000        (TallyPrime HTTP server)
  *   BRIDGE_POLL_MS   5000
  */
