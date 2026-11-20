@@ -18,6 +18,8 @@ export async function connectMongo(uri: string, dbName: string): Promise<Mongo> 
     connectTimeoutMS: 5_000,
     socketTimeoutMS: 20_000,
     maxPoolSize: 20,
+    // Optional fields set to `undefined` are omitted, not stored as null.
+    ignoreUndefined: true,
   });
   await client.connect();
   const db = client.db(dbName);

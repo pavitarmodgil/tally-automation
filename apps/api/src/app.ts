@@ -1,19 +1,34 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import express, { type Express } from "express";
+import express, { type Express, type Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import type { AppContext } from "./context.ts";
+import { PRINT_CSS } from "./documents/html.ts";
 import { errorHandler, notFoundHandler } from "./http/errors.ts";
+import { csrfGuard, type RouteInfo } from "./http/guard.ts";
 import { scrubUrl } from "./logger.ts";
+import { adminRouter, type AdminExtension } from "./routes/admin/index.ts";
+import { customerRoutes } from "./routes/customer.ts";
 import { healthRoutes } from "./routes/health.ts";
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
-export function createApp(ctx: AppContext): Express {
+export interface AppExtensions {
+  /** Routes that need the raw body (webhooks); mounted before the JSON parser. */
+  raw?: Array<{ path: string; router: Router }>;
+  /** Routers mounted under /api after the JSON parser and CSRF guard. */
+  api?: Array<{ path: string; router: Router }>;
+  admin?: AdminExtension[];
+}
+
+export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Express {
   const { config } = ctx;
   const app = express();
+  const routes: RouteInfo[] = [];
+  app.locals.routes = routes;
   app.disable("x-powered-by");
   // Behind N reverse proxies the client IP is the Nth from the right (legacy B10).
   app.set("trust proxy", config.TRUST_PROXY_HOPS);
@@ -71,8 +86,33 @@ export function createApp(ctx: AppContext): Express {
 
   app.use(healthRoutes(ctx));
 
-  // Everything under /api is JSON; the webhook route mounts its own raw parser first.
+  app.get("/api/docs/print.css", (_req, res) => {
+    res.type("text/css").setHeader("Cache-Control", "public, max-age=3600").send(PRINT_CSS);
+  });
+
+  app.use(
+    "/api",
+    rateLimit({
+      windowMs: 60_000,
+      limit: 600,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      handler: (_req, res) => {
+        res.status(429).json({
+          error: { code: "RATE_LIMITED", message: "Too many requests. Please slow down." },
+        });
+      },
+    }),
+  );
+
+  for (const r of extensions.raw ?? []) app.use(r.path, r.router);
+
+  // Everything else under /api is JSON (raw bodies are kept only on the webhook route).
   app.use("/api", express.json({ limit: "100kb" }));
+  app.use("/api", csrfGuard(ctx));
+  app.use("/api/admin", adminRouter(ctx, routes, extensions.admin ?? []));
+  app.use("/api/c", customerRoutes(ctx, routes));
+  for (const r of extensions.api ?? []) app.use(r.path, r.router);
   app.use("/api", notFoundHandler);
 
   serveWebApp(app, config.webDistDir);

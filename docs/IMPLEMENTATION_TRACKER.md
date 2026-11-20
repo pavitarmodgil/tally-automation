@@ -1,5 +1,7 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
+**Next up:** M2 remainder — `tools/create-user.ts`, `tools/seed-demo.ts`, `tools/migrate-legacy.ts` (A-27, A-28), scheduler with Mongo lease lock (A-29); then M3 (bridge, outbox endpoints, fake Tally).
+
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
 > Status: **Proposed** · **In progress** · **Implemented** (code committed) · **Tested** (automated tests or a recorded check pass; evidence in Notes) · **Implemented — needs owner verification** (cannot be verified offline; steps in `OWNER_CHECKLIST.md`).
@@ -53,36 +55,36 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| A-01 | Repositories + indexes on every query path | MUST | Proposed | |
-| A-02 | Settings document (defaults, validation, owner-only edit) | MUST | Proposed | |
-| A-03 | Staff auth: scrypt, sessions (TTL, idle 12 h, absolute 7 d, rotate, revoke), login throttle with backoff | MUST | Proposed | |
-| A-04 | Roles × routes permission matrix, table-driven test | MUST | Proposed | |
-| A-05 | CSRF: Origin check + `X-Requested-With: tally-app` | MUST | Proposed | |
-| A-06 | helmet CSP/HSTS, 100 kB JSON limit, trust proxy, rate limits | MUST | Proposed | |
-| A-07 | Customers CRUD (multi-phone, GSTIN, state, credit, salesman) | MUST | Proposed | |
-| A-08 | Catalog: items + categories | MUST | Proposed | |
-| A-09 | Price lists + customer-specific prices | MUST | Proposed | |
-| A-10 | Pending registrations | MUST | Proposed | |
-| A-11 | Order links (hashed, 7 d, single exchange) + customer sessions | MUST | Proposed | |
-| A-12 | `POST /quote` | MUST | Proposed | |
-| A-13 | Customer order submit: server re-price, 409 on change, idempotency key | MUST | Proposed | |
-| A-14 | Staff/salesman create order for a customer; auto-approve setting | MUST | Proposed | |
-| A-15 | Edit while placed (diff stored) | MUST | Proposed | |
-| A-16 | Approve: invoice number at approval (atomic per-FY counter, transaction) | MUST | Proposed | |
-| A-17 | Reject (reason) / cancel (customer while placed; staff before sync) | MUST | Proposed | |
-| A-18 | Fulfilment: packed / dispatched / delivered (+ cash collected) | SHOULD | Proposed | |
-| A-19 | Invoice HTML (GST particulars, print CSS) | MUST | Proposed | |
-| A-20 | Invoice PDF (Noto Sans, ₹) | SHOULD | Proposed | |
-| A-21 | Receipts (modes, allocation oldest-first, per-FY numbering) | MUST | Proposed | |
-| A-22 | Balances + ageing | MUST | Proposed | |
-| A-23 | Adjustments (manager+, reason, audited) | MUST | Proposed | |
-| A-24 | "I've paid" → pending receipt → staff confirm | MUST | Proposed | |
-| A-25 | Append-only audit log | MUST | Proposed | |
-| A-26 | CSV import/export (customers, items) | MUST | Proposed | |
+| A-01 | Repositories + indexes on every query path | MUST | Tested | `db/collections.ts` `ensureIndexes` runs at boot in every API test; client uses `ignoreUndefined` (found: driver stored `undefined` as null) |
+| A-02 | Settings document (defaults, validation, owner-only edit) | MUST | Tested | `admin.test.ts` "settings": 16-char format check, GSTIN/state match, deep merge, manager 403 |
+| A-03 | Staff auth: scrypt, sessions (TTL, idle 12 h, absolute 7 d, rotate, revoke), login throttle with backoff | MUST | Tested | `auth.test.ts`: hashed tokens, httpOnly/SameSite cookie, lockout after 5, logout + password change revoke, idle expiry |
+| A-04 | Roles × routes permission matrix, table-driven test | MUST | Tested | `auth.test.ts` sweeps every registered staff route × 4 roles (403 iff permission missing) |
+| A-05 | CSRF: Origin check + `X-Requested-With: tally-app` | MUST | Tested | `auth.test.ts`: missing header, foreign Origin, cross-site Sec-Fetch-Site → 403 |
+| A-06 | helmet CSP/HSTS, 100 kB JSON limit, trust proxy, rate limits | MUST | Tested | `health.test.ts` (CSP), `errors.test.ts` (413), `auth.test.ts` (X-Forwarded-For with 1 trusted hop keeps lockouts per client; legacy B10) |
+| A-07 | Customers CRUD (multi-phone, GSTIN, state, credit, salesman) | MUST | Tested | `admin.test.ts` "customers" (unique phones, GSTIN check digit, salesman scoping) |
+| A-08 | Catalog: items + categories | MUST | Tested | `admin.test.ts` "items" |
+| A-09 | Price lists + customer-specific prices | MUST | Tested | `admin.test.ts` "price lists"; `customer.test.ts` catalog shows HoReCa price |
+| A-10 | Pending registrations | MUST | Tested | `admin.test.ts` "registrations" (WhatsApp trigger lands in M4) |
+| A-11 | Order links (hashed, 7 d, single exchange) + customer sessions | MUST | Tested | `customer.test.ts`: crawler GET doesn't consume, same browser continues, other browser 410 + wa.me link, expiry, revoke |
+| A-12 | `POST /quote` | MUST | Tested | `customer.test.ts` (IGST for Karnataka customer, MOQ/step/OOS issues) |
+| A-13 | Customer order submit: server re-price, 409 on change, idempotency key | MUST | Tested | `customer.test.ts`: tampered `finalPrice`/`unitPricePaise` ignored (legacy C1), 409 PRICE_CHANGED, retry returns same order, unlimited orders (S4) |
+| A-14 | Staff/salesman create order for a customer; auto-approve setting | MUST | Tested | `orders.test.ts` (staff auto-approve, salesman → review, assigned customers only) |
+| A-15 | Edit while placed (diff stored) | MUST | Tested | `orders.test.ts`: prices locked to what the customer agreed, diff recorded, no-op edits ignored |
+| A-16 | Approve: invoice number at approval (atomic per-FY counter, transaction) | MUST | Tested | `orders.test.ts`: TA/25-26/0001.., no gap after a rejection, FY rollover at 00:00 IST, 6 parallel approvals → 1 invoice + 1 job (legacy C4/H9) |
+| A-17 | Reject (reason) / cancel (customer while placed; staff before sync) | MUST | Tested | `orders.test.ts`, `customer.test.ts` |
+| A-18 | Fulfilment: packed / dispatched / delivered (+ cash collected) | SHOULD | Tested | `orders.test.ts` (cash at delivery → confirmed receipt allocated to the invoice) |
+| A-19 | Invoice HTML (GST particulars, print CSS) | MUST | Tested | `customer.test.ts`/`orders.test.ts`: Tax Invoice, reverse charge, amount in words, narrow format, CANCELLED watermark, e-invoice "Order confirmation" |
+| A-20 | Invoice PDF (Noto Sans, ₹) | SHOULD | Tested | `%PDF-` returned; Noto Sans 400/700 TTF vendored (OFL) with ₹ glyph verified via fontkit |
+| A-21 | Receipts (modes, allocation oldest-first, per-FY numbering) | MUST | Tested | `admin.test.ts` "collections" (RC/xx-xx/0001, oldest-first, explicit allocation validation) |
+| A-22 | Balances + ageing | MUST | Tested | `admin.test.ts` (opening balance, adjustments, statement) |
+| A-23 | Adjustments (manager+, reason, audited) | MUST | Tested | `admin.test.ts` (staff 403, manager 201) |
+| A-24 | "I've paid" → pending receipt → staff confirm | MUST | Tested | `customer.test.ts` + `admin.test.ts` (pending never reduces balance; duplicate UTR 409) |
+| A-25 | Append-only audit log | MUST | Tested | `admin.test.ts` "audit" (before/after, secrets redacted) |
+| A-26 | CSV import/export (customers, items) | MUST | Tested | `admin.test.ts` "CSV": round trip, dry run, row errors, formula-injection guard |
 | A-27 | `tools/migrate-legacy.ts` (dry-run default, idempotent, fixtures only) | MUST | Proposed | |
 | A-28 | `tools/create-user.ts` | MUST | Proposed | |
 | A-29 | Scheduler with Mongo lease lock | MUST | Proposed | |
-| A-30 | API coverage ≥ 80% | MUST | Proposed | |
+| A-30 | API coverage ≥ 80% | MUST | Tested | 58 API tests, 97.4% lines (2026-11-20) |
 
 ## M3 · Accounting sync
 
