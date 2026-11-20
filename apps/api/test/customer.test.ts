@@ -77,9 +77,12 @@ describe("customer links, ordering and account", () => {
   it("without a session the customer API says so and offers WhatsApp", async () => {
     const anon = new Client(t.url);
     const me = await anon.get("/api/c/me");
-    assert.equal(me.status, 401);
-    assert.equal(me.body.error.code, "SESSION_EXPIRED");
-    assert.equal((await anon.get("/api/c/catalog")).status, 401);
+    assert.equal(me.status, 200);
+    assert.equal(me.body.customer, null);
+    assert.equal(me.body.whatsappUrl, "https://wa.me/919000000099?text=order");
+    const catalog = await anon.get("/api/c/catalog");
+    assert.equal(catalog.status, 401);
+    assert.equal(catalog.body.error.code, "SESSION_EXPIRED");
   });
 
   it("catalog uses this customer's prices and never exposes Tally names", async () => {

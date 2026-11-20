@@ -300,10 +300,11 @@ describe("catalog, customers, CSV, registrations, settings, users, audit", () =>
     assert.match(link.body.url, /\/o\/[A-Za-z0-9_-]{43}$/);
     const cust = new Client(t.url);
     await cust.post("/api/c/session", { token: link.body.url.split("/o/")[1] });
-    assert.equal((await cust.get("/api/c/me")).status, 200);
+    assert.equal((await cust.get("/api/c/me")).body.customer.displayName, "R&S Bakers");
     const revoked = await m.post(`/api/admin/customers/${ok.body.customer.id}/revoke-sessions`);
     assert.equal(revoked.body.revoked, 1);
-    assert.equal((await cust.get("/api/c/me")).status, 401);
+    assert.equal((await cust.get("/api/c/me")).body.customer, null);
+    assert.equal((await cust.get("/api/c/orders")).status, 401);
     const salesman = await loginAs(t, "salesman");
     const mine = await salesman.get("/api/admin/customers");
     assert.deepEqual(

@@ -107,15 +107,10 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
 
   add("GET", "/me");
   router.get("/me", customerSession(ctx, false), async (req, res) => {
+    // No session is a normal state for this probe (first visit): answer 200, not 401.
     if (!req.customer) {
-      throw new AppError(
-        401,
-        "SESSION_EXPIRED",
-        "Your session has ended. Ask for a new link on WhatsApp.",
-        {
-          details: { whatsappUrl: await whatsappDeepLink(ctx) },
-        },
-      );
+      res.json({ customer: null, whatsappUrl: await whatsappDeepLink(ctx) });
+      return;
     }
     const s = await getSettings(ctx);
     const c = req.customer;
