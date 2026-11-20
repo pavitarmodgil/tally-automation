@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** write `docs/FINAL_STATUS.md` (13 sections, real numbers), mark R-08, final `npm run check`, commit. After that: nothing in M0–M9 remains; owner actions are in `docs/OWNER_CHECKLIST.md`.
+**Next up:** nothing in M0–M9 remains. Of 135 MUST rows, 128 are Tested. T-01, T-02, T-03 and W-02 are Tested here but need a real Tally / the live Meta API to confirm. A-28, R-01 and R-02 are "Implemented — needs owner verification". Owner actions, in order, are in `docs/OWNER_CHECKLIST.md`. Start a review with `docs/FINAL_STATUS.md` §13. Deferred COULD items: WA-18, WA-19, WA-20, AW-21.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -202,7 +202,7 @@ Last updated: 2026-11-20
 | R-05 | Security review against `docs/SECURITY.md` | MUST | Tested | `docs/SECURITY.md`: threat model, each control traced to code + test, review table (fixes: `mongodb-memory-server` out of production deps, Twilio option documented as not built), known limits |
 | R-06 | Docs (§15) complete and truthful | MUST | Tested | README (Mermaid, demo quick start), ARCHITECTURE (components, data model, state machines, bridge sequence, runtime deps), ACCOUNTING_INTEGRATION, INVOICING_AND_GST, WHATSAPP, SECURITY, OWNER_CHECKLIST, DEPLOYMENT_GUIDE (both modes/transports, Docker, render.yaml, env table), TECHNICAL_AUDIT (Resolution column + after scorecard), IMPROVEMENT_ROADMAP (old → new ID map, future scope), PROJECT_OVERVIEW, PRODUCT_VISION, RESUME_HIGHLIGHTS (real counts). UI paths, setting names and numbers cross-checked against the code |
 | R-07 | Final screenshots | MUST | Tested | `docs/screenshots/` (11): customer shop/review/account at 375, shop at 768, orders at 1280; admin inbox/order/sync/simulator at 1280, inbox/orders at 375. Retaken after the M8 changes (inbox chart, out-of-stock rows, order totals) |
-| R-08 | `docs/FINAL_STATUS.md` | MUST | Proposed | |
+| R-08 | `docs/FINAL_STATUS.md` | MUST | Tested | All 13 sections with measured numbers (526 tests, coverage, Lighthouse, perf, bundle, audit); end-to-end demo run over HTTP on 2026-11-20 (WhatsApp text → order #1008 → DF/26-27/0007 → In Tally) |
 
 ## Legacy audit IDs → rebuild IDs
 
@@ -239,4 +239,6 @@ Last updated: 2026-11-20
 | 2026-11-20 | Docker runtime stage reproduced without Docker (production install + boot) | health/ready/SPA/gzip/HSTS/create-user OK |
 | 2026-11-20 | Packaged bridge (`dist/tally-bridge`) as a separate process against the real API + fake Tally | every queued voucher posted once |
 | 2026-11-20 | `npm audit` / `--omit=dev` | 0 / 0 |
+| 2026-11-20 | Final `npm run check` | green: 526 tests (core 306, tally 60, whatsapp 35, fake-tally 8, bridge 9, api 90, tools 6, web 12) |
+| 2026-11-20 | End-to-end over HTTP on `npm run demo` | WhatsApp "10 kulfi 2 fries" → link → quote (IGST) → #1008 → DF/26-27/0007 → synced to fake Tally |
 | 2026-03-29 | (legacy, from `backend/logs/app.log`) Tally push | 3 vouchers created, 0 errors |
