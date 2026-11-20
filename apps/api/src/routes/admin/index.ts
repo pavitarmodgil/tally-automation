@@ -7,6 +7,7 @@ import { catalogRoutes } from "./catalog.ts";
 import { collectionRoutes } from "./collections.ts";
 import { customerRoutes as adminCustomerRoutes } from "./customers.ts";
 import { orderRoutes } from "./orders.ts";
+import { syncRoutes } from "./sync.ts";
 import { systemRoutes } from "./system.ts";
 
 export type AdminExtension = (ctx: AppContext, router: Router, registry: RouteInfo[]) => void;
@@ -25,6 +26,7 @@ export function adminRouter(
   catalogRoutes(ctx, router, registry);
   collectionRoutes(ctx, router, registry);
   systemRoutes(ctx, router, registry);
+  syncRoutes(ctx, router, registry);
   for (const ext of extensions) ext(ctx, router, registry);
   router.use((_req, _res, next) => next(notFound("Endpoint")));
   return router;

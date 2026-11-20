@@ -22,6 +22,7 @@ import { getCustomerFor } from "../../services/customers.ts";
 import { customerQuoteView, quoteFor } from "../../services/quotes.ts";
 import { recordReceipt } from "../../services/receipts.ts";
 import { getSettings } from "../../services/settings.ts";
+import { masterIssues } from "../../services/sync.ts";
 import { orderSummaryView, orderTimeline, staffOrderView } from "../../services/views.ts";
 import { renderInvoicePdf } from "../../documents/pdf.ts";
 
@@ -56,7 +57,11 @@ export function orderRoutes(ctx: AppContext, router: Router, registry: RouteInfo
   r.get("/orders/:id", "dashboard.view", async (req, res) => {
     const { id } = idParam.parse(req.params);
     const order = await getOrderForStaff(ctx, req.staff!, id);
-    res.json({ order: staffOrderView(order), timeline: await orderTimeline(ctx, order) });
+    res.json({
+      order: staffOrderView(order),
+      timeline: await orderTimeline(ctx, order),
+      masterIssues: await masterIssues(ctx, order._id),
+    });
   });
 
   r.post("/orders/quote", "orders.create", async (req, res) => {

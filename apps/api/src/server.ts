@@ -16,6 +16,7 @@ import { collections, ensureIndexes } from "./db/collections.ts";
 import { connectMongo } from "./db/mongo.ts";
 import { createLogger, type Logger } from "./logger.ts";
 import { EventBus } from "./services/events.ts";
+import { startBackground } from "./services/scheduler.ts";
 import { ensureSettings } from "./services/settings.ts";
 
 export interface StartOptions {
@@ -102,6 +103,7 @@ export async function startServer(
 ): Promise<RunningServer> {
   const ctx = await buildContext(config, options);
   const app = createApp(ctx, options.extend?.(ctx) ?? {});
+  const background = startBackground(ctx);
   const server = app.listen(config.PORT, config.HOST);
   await once(server, "listening");
   const { port } = server.address() as AddressInfo;
@@ -112,6 +114,7 @@ export async function startServer(
     server,
     url: `http://${host}:${port}`,
     async close() {
+      await background.stop();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await ctx.events.idle();

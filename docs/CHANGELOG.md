@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1 rebuild, M3 accounting sync (2026-11-20): outbox with claim leases and backoff, bridge protocol (`/api/bridge/heartbeat|claim|report|masters`) with a hashed, rotatable key, `apps/bridge` agent, direct transport in-process, full fake Tally, lease expiry → existence check before any re-post, manual resolution, XML download, master-name check before approval, sync overview, Tally/None connectors, scheduler with a Mongo lease lock.
 - v1 rebuild, M2 API (2026-11-20): MongoDB collections and indexes, settings, staff auth (scrypt, opaque sessions, lockout), role permissions on every route, CSRF guard, customer order links and sessions, server-side quotes with 409 on price change, idempotent orders, approval with gapless per-FY invoice numbers in a transaction, edits, reject/cancel, fulfilment, invoice HTML/PDF, slip, picking summary, statement, receipts and "I've paid", adjustments, balances and ageing, CSV import/export, registrations, users, audit log, dashboard.
 
 ### Fixed

@@ -11,6 +11,7 @@ import { errorHandler, notFoundHandler } from "./http/errors.ts";
 import { csrfGuard, type RouteInfo } from "./http/guard.ts";
 import { scrubUrl } from "./logger.ts";
 import { adminRouter, type AdminExtension } from "./routes/admin/index.ts";
+import { bridgeRoutes } from "./routes/bridge.ts";
 import { customerRoutes } from "./routes/customer.ts";
 import { healthRoutes } from "./routes/health.ts";
 
@@ -112,6 +113,7 @@ export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Expr
   app.use("/api", csrfGuard(ctx));
   app.use("/api/admin", adminRouter(ctx, routes, extensions.admin ?? []));
   app.use("/api/c", customerRoutes(ctx, routes));
+  app.use("/api/bridge", bridgeRoutes(ctx, routes));
   for (const r of extensions.api ?? []) app.use(r.path, r.router);
   app.use("/api", notFoundHandler);
 

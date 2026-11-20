@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M3 — scheduler with Mongo lease lock (A-29), connector + bridge endpoints (heartbeat/claim/report), `apps/bridge` agent, direct transport, full fake Tally, lease expiry → unknown → existence check, XML download, sync admin routes.
+**Next up:** M4 — WhatsApp webhook route (raw body + signature), idempotency, statuses → timeline, conversation (menu, order link, repeat, status, balance, help, free text → draft, unregistered → registration, STOP/START, voice note), 24 h window + templates, customer + staff notifications, invoice document send, reminders, admin simulator endpoints.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -91,18 +91,19 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| S-01 | Connector interface; Tally + None implementations | MUST | Proposed | |
-| S-02 | Outbox jobs (sales on approve, receipt on confirm) | MUST | Proposed | |
-| S-03 | Bridge API: key (hashed, rotate), heartbeat, claim (lease), report | MUST | Proposed | |
-| S-04 | `apps/bridge` agent (no deps beyond Node + packages/tally) | MUST | Proposed | |
-| S-05 | Direct transport (same loop in-process) | MUST | Proposed | |
-| S-06 | Fake Tally: masters validation, debit==credit, export answers, offline/slow/crash-after-accept | MUST | Proposed | |
-| S-07 | Lease expiry → `unknown` → existence check; manual resolve (audited) | MUST | Proposed | |
-| S-08 | Master check (ledgers, stock items, units) shown before approval | SHOULD | Proposed | |
-| S-09 | XML download per job | MUST | Proposed | |
-| S-10 | Sync status (bridge heartbeat, queue, failures with hints) | MUST | Proposed | |
-| S-11 | Concurrency: parallel approve/claim → exactly one voucher | MUST | Proposed | |
-| S-12 | Bill-wise allocations (sales New Ref, receipt Agst Ref) | SHOULD | Proposed | |
+| S-01 | Connector interface; Tally + None implementations | MUST | Tested | `services/connector.ts`; `sync.test.ts` "accounting connectors" (idempotent queueing, direct existence check, none no-op) |
+| S-02 | Outbox jobs (sales on approve, receipt on confirm) | MUST | Tested | approve/confirm insert jobs in the same transaction (`orders.test.ts`, `sync.test.ts` receipts) |
+| S-03 | Bridge API: key (hashed, rotate), heartbeat, claim (lease), report | MUST | Tested | `sync.test.ts`: 401 without key, key stored as SHA-256, owner-only rotation, heartbeat → offline since |
+| S-04 | `apps/bridge` agent (no deps beyond Node + packages/tally) | MUST | Tested | `apps/bridge/test/agent.test.ts` (9 tests, 100% lines) incl. offline, slow, crash-after-accept; Windows-service packaging in M9 |
+| S-05 | Direct transport (same loop in-process) | MUST | Tested | `sync.test.ts` "direct transport" (Mongo lock: a second instance doesn't post); demo run 2026-11-20: 8/8 seeded vouchers synced to fake Tally |
+| S-06 | Fake Tally: masters validation, debit==credit, export answers, offline/slow/crash-after-accept | MUST | Tested | `packages/fake-tally` 8 tests, 100% lines |
+| S-07 | Lease expiry → `unknown` → existence check; manual resolve (audited) | MUST | Tested | `sync.test.ts`: lease expiry via scheduler round, crash-after-accept → exists → no duplicate, 5 failed checks → manual only, mark synced / re-send audited |
+| S-08 | Master check (ledgers, stock items, units) shown before approval | SHOULD | Tested | `sync.test.ts` "master check" (order detail `masterIssues`) |
+| S-09 | XML download per job | MUST | Tested | `sync.test.ts` (`/orders/:id/xml`, `/sync/jobs/:id/xml`, attachment filename) |
+| S-10 | Sync status (bridge heartbeat, queue, failures with hints) | MUST | Tested | `/api/admin/sync` overview; failures carry plain-language hints (`Ledger 'Corner Kirana' doesn't exist…`) |
+| S-11 | Concurrency: parallel approve/claim → exactly one voucher | MUST | Tested | `orders.test.ts` 6 parallel approvals → 1 job; `sync.test.ts` 3 concurrent bridges × 9 orders → each voucher once |
+| S-12 | Bill-wise allocations (sales New Ref, receipt Agst Ref) | SHOULD | Tested — needs owner verification | snapshot fixtures; enabled by Settings → Accounting → bill-wise |
+| A-29 | Scheduler with Mongo lease lock | MUST | Tested | `services/scheduler.ts`; `sync.test.ts` (`runSchedulerRound` expires leases; lock refuses a second instance) |
 
 ## M4 · WhatsApp
 

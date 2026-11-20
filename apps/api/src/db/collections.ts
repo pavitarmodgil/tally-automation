@@ -230,6 +230,10 @@ export interface SyncJobDoc {
   claimedBy?: string | undefined;
   /** Set when a lease expired: ask Tally whether the voucher exists before posting. */
   verifyBeforePost: boolean;
+  /** Existence checks that failed in a row; after 5 the job waits for a person. */
+  checkFailures?: number | undefined;
+  /** True when automatic retries stopped and staff must resolve the job. */
+  manualOnly?: boolean | undefined;
   hint?: string | undefined;
   lineErrors?: string[] | undefined;
   lastVchId?: string | undefined;
@@ -322,6 +326,11 @@ export interface BridgeStatusDoc {
   agentVersion?: string | undefined;
   lastSyncAt?: Date | undefined;
   offlineSince?: Date | undefined;
+  /** SHA-256 of the bridge API key; the key itself is shown once when created. */
+  keyHash?: string | undefined;
+  keyPrefix?: string | undefined;
+  keyCreatedAt?: Date | undefined;
+  mastersRequestedAt?: Date | undefined;
 }
 
 export interface LockDoc {
