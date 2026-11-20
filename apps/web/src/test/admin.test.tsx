@@ -316,7 +316,13 @@ describe("admin login", () => {
       </RouterProvider>,
     );
     fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "desk" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "demo-desk-pass" } });
+    const pass = screen.getByLabelText("Password");
+    fireEvent.change(pass, { target: { value: "demo-desk-pass" } });
+    expect(pass.getAttribute("type")).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(pass.getAttribute("type")).toBe("text");
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(pass.getAttribute("type")).toBe("password");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     });

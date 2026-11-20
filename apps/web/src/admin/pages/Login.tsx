@@ -8,6 +8,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -44,16 +45,27 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => void }) {
           />
         </Field>
         <Field id="login-pass" label="Password" error={error ?? undefined}>
-          <input
-            id="login-pass"
-            className="input"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={error ? "true" : undefined}
-            required
-          />
+          <div className="input-with-action">
+            <input
+              id="login-pass"
+              className="input"
+              type={show ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={error ? "true" : undefined}
+              required
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={show}
+              aria-controls="login-pass"
+              onClick={() => setShow(!show)}
+            >
+              {show ? "Hide" : "Show"}
+            </Button>
+          </div>
         </Field>
         <Button type="submit" variant="primary" block disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}

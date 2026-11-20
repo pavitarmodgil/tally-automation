@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { placeCustomerOrder } from "../src/services/orders.ts";
+import { placeCustomerOrder, voucherDate } from "../src/services/orders.ts";
+import { readSettings } from "../src/settings.ts";
 import { updateSettings } from "../src/services/settings.ts";
 import {
   SYSTEM,
@@ -11,6 +12,15 @@ import {
   type Seed,
   type TestServer,
 } from "./helpers.ts";
+
+describe("voucher date", () => {
+  it("is the invoice date unless a fixed date is set (TallyPrime EDU)", () => {
+    const base = readSettings({});
+    assert.equal(voucherDate(base, "2026-11-20"), "2026-11-20");
+    const fixed = readSettings({ accounting: { dateMode: "fixed", fixedDate: "2025-04-01" } });
+    assert.equal(voucherDate(fixed, "2026-11-20"), "2025-04-01");
+  });
+});
 
 describe("staff order lifecycle", () => {
   let t: TestServer;

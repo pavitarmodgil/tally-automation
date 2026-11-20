@@ -178,7 +178,7 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| P-01 | Parity checklist (every legacy capability exists) | MUST | Proposed | |
+| P-01 | Parity checklist (every legacy capability exists) | MUST | Tested | `docs/PARITY_CHECKLIST.md`: every legacy route, module, WhatsApp behaviour and screen mapped to its replacement + test. Gap found + fixed: admin login lacked the legacy show/hide password control (Vitest now covers it); `voucherDate()` fixed-date mode gained a unit test |
 | P-02 | Delete `backend/`, `frontend/`; fictional demo data only | MUST | Proposed | |
 
 ## M8 · Polish & accessibility

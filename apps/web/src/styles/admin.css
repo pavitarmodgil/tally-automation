@@ -355,3 +355,15 @@ a.stat:hover {
 .nowrap {
   white-space: nowrap;
 }
+.input-with-action {
+  position: relative;
+}
+.input-with-action .input {
+  padding-right: 72px;
+}
+.input-with-action .btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
