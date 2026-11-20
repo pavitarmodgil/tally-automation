@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** M4 — WhatsApp webhook route (raw body + signature), idempotency, statuses → timeline, conversation (menu, order link, repeat, status, balance, help, free text → draft, unregistered → registration, STOP/START, voice note), 24 h window + templates, customer + staff notifications, invoice document send, reminders, admin simulator endpoints.
+**Next up:** M5 — customer web (router, API client, design tokens + components, `/o/:token` exchange, shop with usual items + stepper, cart bar + server quote, review sheet + 409, confirmation, orders, invoice, reorder, cancel, account + UPI pay + "I've paid", all states), Vitest, bundle ≤ 100 kB, browser check at 375/768/1280. M4 COULD items (Twilio adapter, LLM parser, transcription) deferred.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -109,23 +109,24 @@ Last updated: 2026-11-20
 
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
-| WA-01 | Webhook: GET verify, POST raw body + signature (403), 200 fast | MUST | Proposed | |
-| WA-02 | Idempotent on message id | MUST | Proposed | |
-| WA-03 | Delivery statuses → notification timeline | MUST | Proposed | |
-| WA-04 | Menu (list/buttons) + keywords | MUST | Proposed | |
-| WA-05 | New order → CTA URL link | MUST | Proposed | |
-| WA-06 | Repeat last order (current prices, confirm within 30 min) | MUST | Proposed | |
-| WA-07 | Order status | MUST | Proposed | |
-| WA-08 | My balance + Pay now | MUST | Proposed | |
-| WA-09 | Talk to us → staff alert | MUST | Proposed | |
-| WA-10 | Free text → parser → "I understood" + pre-filled cart link (never auto-place) | MUST | Proposed | |
-| WA-11 | Unregistered → pending registration | MUST | Proposed | |
-| WA-12 | STOP / START opt-out | MUST | Proposed | |
-| WA-13 | 24 h window; templates outside it; "not sent" recorded | MUST | Proposed | |
-| WA-14 | Customer + staff notifications | MUST | Proposed | |
-| WA-15 | Invoice document send | MUST | Proposed | |
-| WA-16 | Payment reminders (caps, quiet hours, opt-out) | SHOULD | Proposed | |
-| WA-17 | Voice note → "please type" | MUST | Proposed | |
+| WA-01 | Webhook: GET verify, POST raw body + signature (403), 200 fast | MUST | Tested | `whatsapp.test.ts` (api): handshake, unsigned / tampered / wrong-secret → 403 and not processed (legacy C3). Live Meta = owner verification |
+| WA-02 | Idempotent on message id | MUST | Tested | same signed payload delivered twice → one reply |
+| WA-03 | Delivery statuses → notification timeline | MUST | Tested | sent→read, out-of-order ignored, failed with readable reason |
+| WA-04 | Menu (list/buttons) + keywords | MUST | Tested | greeting → 5-row list; keywords incl. Hinglish (hisab, wahi, kahan) |
+| WA-05 | New order → CTA URL link | MUST | Tested | `/o/<43-char token>` CTA |
+| WA-06 | Repeat last order (current prices, confirm within 30 min) | MUST | Tested | buttons; double tap places one order; expires after 30 min; Change → pre-filled link |
+| WA-07 | Order status | MUST | Tested | last 3 orders + "My orders" link (`?next=/orders`) |
+| WA-08 | My balance + Pay now | MUST | Tested | nothing-to-pay and Pay-now (`?next=/account`) paths |
+| WA-09 | Talk to us → staff alert | MUST | Tested | staff alert recorded (not sent without a template outside the window) |
+| WA-10 | Free text → parser → "I understood" + pre-filled cart link (never auto-place) | MUST | Tested | "bhai 10 kulfi aur 2 fries bhej do, 3 biscuit" → 2 lines + unparsed note; exchanged link returns the draft; order count unchanged |
+| WA-11 | Unregistered → pending registration | MUST | Tested | one registration per number, staff alerted |
+| WA-12 | STOP / START opt-out | MUST | Tested | opted-out customer's order notification recorded "not sent: opted out"; reminders skip them |
+| WA-13 | 24 h window; templates outside it; "not sent" recorded | MUST | Tested | free inside window, template outside, `not_sent` reason without template, 131047 re-engagement → template fallback |
+| WA-14 | Customer + staff notifications | MUST | Tested | received / approved / changed / rejected / cancelled / dispatched / delivered / payment received; staff: new order, I've paid, registration, help |
+| WA-15 | Invoice document send | MUST | Tested | document with a signed 7-day public PDF link; expired/forged token → 404; staff "send invoice" action |
+| WA-16 | Payment reminders (caps, quiet hours, opt-out) | SHOULD | Tested | enabled flag, 21:30 IST refused, 7-day cap, opt-out, manual send (salesman 403) |
+| WA-17 | Voice note → "please type" | MUST | Tested | audio and image messages get a nudge |
+| WA-21 | Admin WhatsApp simulator endpoints (dev/demo only) | MUST | Tested | `/api/admin/simulator*` drive the real webhook path; 404 when the provider isn't the simulator |
 | WA-18 | Twilio fallback adapter | COULD | Proposed | |
 | WA-19 | LLM `OrderParser` (mocked tests only) | COULD | Proposed | |
 | WA-20 | `TranscriptionProvider` (mocked tests only) | COULD | Proposed | |

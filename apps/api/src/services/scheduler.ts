@@ -5,6 +5,7 @@
  */
 import { runOnce, type BridgeApi } from "@tally/bridge";
 import type { AppContext } from "../context.ts";
+import { runReminders } from "./reminders.ts";
 import { getSettings } from "./settings.ts";
 import { claimJobs, expireLeases, heartbeat, reportJob, storeMasters } from "./sync.ts";
 
@@ -30,6 +31,9 @@ export type BackgroundTask = (ctx: AppContext) => Promise<void>;
 export const schedulerTasks: BackgroundTask[] = [
   async (ctx) => {
     await expireLeases(ctx);
+  },
+  async (ctx) => {
+    await runReminders(ctx);
   },
 ];
 

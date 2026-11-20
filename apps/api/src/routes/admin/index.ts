@@ -9,6 +9,7 @@ import { customerRoutes as adminCustomerRoutes } from "./customers.ts";
 import { orderRoutes } from "./orders.ts";
 import { syncRoutes } from "./sync.ts";
 import { systemRoutes } from "./system.ts";
+import { whatsappRoutes } from "./whatsapp.ts";
 
 export type AdminExtension = (ctx: AppContext, router: Router, registry: RouteInfo[]) => void;
 
@@ -27,6 +28,7 @@ export function adminRouter(
   collectionRoutes(ctx, router, registry);
   systemRoutes(ctx, router, registry);
   syncRoutes(ctx, router, registry);
+  whatsappRoutes(ctx, router, registry);
   for (const ext of extensions) ext(ctx, router, registry);
   router.use((_req, _res, next) => next(notFound("Endpoint")));
   return router;

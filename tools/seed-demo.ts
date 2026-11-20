@@ -239,7 +239,22 @@ export async function seedDemo(ctx: AppContext): Promise<DemoSeed> {
       company: DEMO_COMPANY,
       ledgers: { upi: "HDFC Bank", cheque: "HDFC Bank", bankTransfer: "HDFC Bank" },
     },
-    whatsapp: { staffAlertNumbers: ["+919000000098"] },
+    whatsapp: {
+      staffAlertNumbers: ["+919000000098"],
+      // In the demo the simulator accepts these names; in production they must be approved by Meta.
+      templates: Object.fromEntries(
+        [
+          "order_received",
+          "order_approved",
+          "order_changed",
+          "order_rejected",
+          "invoice_ready",
+          "payment_reminder",
+          "payment_received",
+          "staff_alert",
+        ].map((k) => [k, { name: k, language: "en" }]),
+      ),
+    },
   });
   const users: Record<string, string> = {};
   for (const u of DEMO_USERS) {

@@ -43,6 +43,15 @@ export class EventBus {
     }
   }
 
+  /** Track background work (e.g. webhook processing) so idle() waits for it. */
+  track(work: Promise<unknown>): void {
+    const p: Promise<void> = work
+      .then(() => undefined)
+      .catch((err: unknown) => this.#logger.error({ err }, "background work failed"))
+      .finally(() => this.#pending.delete(p));
+    this.#pending.add(p);
+  }
+
   /** Resolve when every listener started so far has finished (tests, graceful shutdown). */
   async idle(): Promise<void> {
     while (this.#pending.size > 0) await Promise.allSettled([...this.#pending]);

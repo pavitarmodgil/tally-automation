@@ -14,6 +14,8 @@ import { adminRouter, type AdminExtension } from "./routes/admin/index.ts";
 import { bridgeRoutes } from "./routes/bridge.ts";
 import { customerRoutes } from "./routes/customer.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { publicRoutes } from "./routes/public.ts";
+import { webhookRoutes } from "./routes/webhook.ts";
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -106,6 +108,7 @@ export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Expr
     }),
   );
 
+  app.use("/api/webhooks", webhookRoutes(ctx, routes));
   for (const r of extensions.raw ?? []) app.use(r.path, r.router);
 
   // Everything else under /api is JSON (raw bodies are kept only on the webhook route).
@@ -114,6 +117,7 @@ export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Expr
   app.use("/api/admin", adminRouter(ctx, routes, extensions.admin ?? []));
   app.use("/api/c", customerRoutes(ctx, routes));
   app.use("/api/bridge", bridgeRoutes(ctx, routes));
+  app.use("/api/public", publicRoutes(ctx, routes));
   for (const r of extensions.api ?? []) app.use(r.path, r.router);
   app.use("/api", notFoundHandler);
 

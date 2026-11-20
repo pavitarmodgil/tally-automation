@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1 rebuild, M4 WhatsApp (2026-11-20): signed webhook with idempotency and delivery statuses, conversation (menu, order link, repeat last order, status, balance, help, free text → pre-filled cart, unregistered → pending registration, STOP/START, voice notes), 24-hour window with template fallback and "not sent" reasons, customer and staff notifications, invoice PDF document via signed links, payment reminders with caps and quiet hours, admin simulator.
 - v1 rebuild, M3 accounting sync (2026-11-20): outbox with claim leases and backoff, bridge protocol (`/api/bridge/heartbeat|claim|report|masters`) with a hashed, rotatable key, `apps/bridge` agent, direct transport in-process, full fake Tally, lease expiry → existence check before any re-post, manual resolution, XML download, master-name check before approval, sync overview, Tally/None connectors, scheduler with a Mongo lease lock.
 - v1 rebuild, M2 API (2026-11-20): MongoDB collections and indexes, settings, staff auth (scrypt, opaque sessions, lockout), role permissions on every route, CSRF guard, customer order links and sessions, server-side quotes with 409 on price change, idempotent orders, approval with gapless per-FY invoice numbers in a transaction, edits, reject/cancel, fulfilment, invoice HTML/PDF, slip, picking summary, statement, receipts and "I've paid", adjustments, balances and ageing, CSV import/export, registrations, users, audit log, dashboard.
 

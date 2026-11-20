@@ -17,6 +17,7 @@ import { connectMongo } from "./db/mongo.ts";
 import { createLogger, type Logger } from "./logger.ts";
 import { EventBus } from "./services/events.ts";
 import { startBackground } from "./services/scheduler.ts";
+import { registerNotifications } from "./services/notifications.ts";
 import { ensureSettings } from "./services/settings.ts";
 
 export interface StartOptions {
@@ -94,6 +95,7 @@ export async function buildContext(
     instanceId: randomUUID(),
   };
   await ensureSettings(ctx);
+  registerNotifications(ctx);
   return ctx;
 }
 

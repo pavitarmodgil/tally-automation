@@ -160,6 +160,8 @@ export const SettingsSchema = z
       .object({
         templates: z.partialRecord(z.enum(TEMPLATE_KEYS), template).default({}),
         staffAlertNumbers: z.array(phone).max(10).default([]),
+        /** Overrides for the bot's message texts (keys of TEXTS in services/messages.ts). */
+        texts: z.record(z.string().max(40), z.string().trim().min(1).max(1000)).default({}),
       })
       .prefault({}),
   })

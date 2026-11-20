@@ -71,6 +71,7 @@ export interface CustomerDoc {
   openingBalanceDate: IsoDate;
   itemPrices: Record<string, Paise>;
   optedOut: boolean;
+  lastReminderAt?: Date | undefined;
   active: boolean;
   notes?: string | undefined;
   createdAt: Date;
