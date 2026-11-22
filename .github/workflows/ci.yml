@@ -30,3 +30,64 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=low
+
+  # Builds the production image and boots it against a throwaway MongoDB, so the
+  # Dockerfile is proven on every push (there is no Docker engine on the dev PC).
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --tag tally-automation:ci .
+      - name: Start container
+        run: |
+          docker run --detach --name app --network host \
+            --env NODE_ENV=production \
+            --env PORT=4000 \
+            --env PUBLIC_BASE_URL=https://ci.example.test \
+            --env MONGO_URI=mongodb://127.0.0.1:27017 \
+            --env MONGO_DB_NAME=ci_docker \
+            --env APP_SECRET=ci-only-secret-never-used-elsewhere-0123456789 \
+            --env WHATSAPP_PROVIDER=disabled \
+            --env SCHEDULER_INTERVAL_MS=0 \
+            tally-automation:ci
+      - name: Check /health, /ready, the web app and the container
+        run: |
+          for i in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:4000/health && break
+            sleep 2
+          done
+          echo
+          curl --fail --silent --show-error http://127.0.0.1:4000/health
+          echo
+          curl --fail --silent --show-error http://127.0.0.1:4000/ready | tee ready.json
+          echo
+          grep --quiet '"db":true' ready.json
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:4000/
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:4000/admin/orders
+          test "$(docker exec app id -u)" != "0"
+          docker exec --env NEW_USER_PASSWORD=ci-owner-password-123 app \
+            node tools/create-user.ts --username ci-owner --name "CI Owner" --role owner
+      - name: Wait for the Docker HEALTHCHECK to report healthy
+        run: |
+          for i in $(seq 1 30); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' app)"
+            echo "health: $status"
+            test "$status" = "healthy" && exit 0
+            sleep 5
+          done
+          exit 1
+      - name: Container logs
+        if: always()
+        run: docker logs app || true

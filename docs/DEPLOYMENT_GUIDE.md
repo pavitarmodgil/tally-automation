@@ -83,7 +83,7 @@ docker build -t tally-automation .
 docker run --env-file .env -p 4000:4000 tally-automation
 ```
 
-The image has not been built in a real Docker engine (none was available). Its runtime stage was reproduced step by step and booted in production mode; see `docs/FINAL_STATUS.md`.
+The image has not been built in a real Docker engine yet (none on the dev PC). Its stages were rehearsed without Docker: a clean `npm ci` plus the web build, and the runtime install booted in production mode (`docs/FINAL_STATUS.md`). The CI workflow's `docker` job builds the image on every push and checks it against a MongoDB service container: `/health`, `/ready` (db true), the SPA, a non-root user, `create-user`, and the HEALTHCHECK reaching "healthy". It first runs when the branch is pushed.
 
 ### Render (example Blueprint) 🔒
 
