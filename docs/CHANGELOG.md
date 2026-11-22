@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1.1: end-to-end test of the whole loop (WhatsApp webhook → order → approval → bridge → Tally → receipt → balance), plus crash-after-accept, in `npm run check` (2026-11-23).
 - M9 documentation (2026-11-20): root `README.md`; `docs/ARCHITECTURE.md`, `ACCOUNTING_INTEGRATION.md`, `INVOICING_AND_GST.md`, `WHATSAPP.md`, `SECURITY.md`; rewritten `DEPLOYMENT_GUIDE.md`, `PROJECT_OVERVIEW.md`, `PRODUCT_VISION.md`, `RESUME_HIGHLIGHTS.md`; Resolution column in `TECHNICAL_AUDIT.md`; old → new ID map and future scope in `IMPROVEMENT_ROADMAP.md`; final screenshots.
 - M9 packaging (2026-11-20): multi-stage `Dockerfile` + `.dockerignore`, example `render.yaml`, `npm run package:bridge` (the Tally Bridge as plain JavaScript with no dependencies, tested end to end as its own process), `docs/OWNER_CHECKLIST.md`.
 

@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** nothing in M0–M9 remains. Of 135 MUST rows, 128 are Tested. T-01, T-02, T-03 and W-02 are Tested here but need a real Tally / the live Meta API to confirm. A-28, R-01 and R-02 are "Implemented — needs owner verification". Owner actions, in order, are in `docs/OWNER_CHECKLIST.md`. Start a review with `docs/FINAL_STATUS.md` §13. Deferred COULD items: WA-18, WA-19, WA-20, AW-21.
+**Next up:** v1.1: V-P0.5 Docker build job in CI, then V-P0.2 Tally kit, V-P0.4 webhook recorder, V-1.1–V-1.15, V-2.1–V-2.8 (`docs/NEXT_PLAN.md`).
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -203,6 +203,42 @@ Last updated: 2026-11-20
 | R-06 | Docs (§15) complete and truthful | MUST | Tested | README (Mermaid, demo quick start), ARCHITECTURE (components, data model, state machines, bridge sequence, runtime deps), ACCOUNTING_INTEGRATION, INVOICING_AND_GST, WHATSAPP, SECURITY, OWNER_CHECKLIST, DEPLOYMENT_GUIDE (both modes/transports, Docker, render.yaml, env table), TECHNICAL_AUDIT (Resolution column + after scorecard), IMPROVEMENT_ROADMAP (old → new ID map, future scope), PROJECT_OVERVIEW, PRODUCT_VISION, RESUME_HIGHLIGHTS (real counts). UI paths, setting names and numbers cross-checked against the code |
 | R-07 | Final screenshots | MUST | Tested | `docs/screenshots/` (11): customer shop/review/account at 375, shop at 768, orders at 1280; admin inbox/order/sync/simulator at 1280, inbox/orders at 375. Retaken after the M8 changes (inbox chart, out-of-stock rows, order totals) |
 | R-08 | `docs/FINAL_STATUS.md` | MUST | Tested | All 13 sections with measured numbers (526 tests, coverage, Lighthouse, perf, bundle, audit); end-to-end demo run over HTTP on 2026-11-20 (WhatsApp text → order #1008 → DF/26-27/0007 → In Tally) |
+
+## v1.1 · From built to best to use (`docs/NEXT_PLAN.md`)
+
+Requested 2026-11-23. P3 items wait for a real pilot.
+
+| ID | Item | Pri | Status | Evidence / notes |
+|---|---|---|---|---|
+| V-P0.1 | Land the work (merge, push, CI on GitHub, prune branches) | Owner | Owner | Owner action, skipped by Claude |
+| V-P0.2 | Tally verification kit `tools/tally-verify` (masters.xml, `npm run tally:verify`, Dr/Cr report) | MUST | Proposed |  |
+| V-P0.3 | Automated end-to-end test of the whole loop in `npm run check` (+ crash-after-accept) | MUST | Tested | `tools/test/e2e.test.ts` (runs in `npm run check`): signed webhook POST to `/api/webhooks/whatsapp` "10 kulfi 2 fries" → bot link → customer session → quote → order (idempotent double tap) → staff approve → real bridge agent (`runOnce` + `HttpBridgeApi`) over HTTP → fake Tally Sales voucher → UPI receipt → Receipt voucher → customer balance = before + invoice − receipt. Crash-after-accept variant: unknown → existence check → exactly one voucher. [SHOULD] Playwright browser E2E: not done yet |
+| V-P0.4 | Webhook `--record` mode saving redacted real payloads as fixtures | MUST | Proposed |  |
+| V-P0.5 | CI job builds the Docker image and checks `/health` + `/ready` in the container | MUST | Proposed |  |
+| V-1.1 | Display unit names; per-unit price; pieces ⇄ packs stepper | MUST | Proposed |  |
+| V-1.2 | Minimum-order progress in the cart bar; Review disabled with reason | MUST | Proposed |  |
+| V-1.3 | "Usual" items not duplicated in All (tag instead) | MUST | Proposed |  |
+| V-1.4 | Repeat-last-order card on the shop | MUST | Proposed |  |
+| V-1.5 | Customer order page updates live | MUST | Proposed |  |
+| V-1.6 | Hindi UI + language toggle remembered per customer | MUST | Proposed |  |
+| V-1.7 | Server-sent events for staff: live orders, sync state, payments; new-order toast | MUST | Proposed |  |
+| V-1.8 | Every inbox tile links to its filtered list | MUST | Proposed |  |
+| V-1.9 | Order items table fits at 1024 px (Amount always visible) | MUST | Proposed |  |
+| V-1.10 | State code shown as "27 · Maharashtra" everywhere | MUST | Proposed |  |
+| V-1.11 | Keyboard shortcuts on orders (j/k/Enter/a/r/?) | MUST | Proposed |  |
+| V-1.12 | Simulator renders template bodies and buttons/lists as chips | MUST | Proposed |  |
+| V-1.13 | Richer demo seed (overdue, failed + unknown sync, pending I've paid, registration) | MUST | Proposed |  |
+| V-1.14 | First-run setup wizard on an empty database | MUST | Proposed |  |
+| V-1.15 | Import catalog and customers from Tally with a diff | MUST | Proposed |  |
+| V-2.1 | Web test depth: every data-changing button | MUST | Proposed |  |
+| V-2.2 | Daily owner summary on WhatsApp (8 pm) | MUST | Proposed |  |
+| V-2.3 | Bridge-offline alert (15 min, business hours); version in admin | MUST | Proposed |  |
+| V-2.4 | Backups doc + owner "Export all data" (zip of CSVs) | MUST | Proposed |  |
+| V-2.5 | Bridge Windows scripts (NSSM install/uninstall), rotating log, `--check` | MUST | Proposed |  |
+| V-2.6 | Active sessions list with revoke; new-device login alert | MUST | Proposed |  |
+| V-2.7 | Perf against real Atlas | Owner | Owner | Needs a real Atlas cluster: owner action |
+| V-2.8 | Rate limits: single-instance documented or Mongo store | MUST | Proposed |  |
+| V-2.9 | Git history PII rewrite | Owner | Owner | Owner decision, skipped by Claude |
 
 ## Legacy audit IDs → rebuild IDs
 
