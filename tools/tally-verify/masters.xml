@@ -1,0 +1,242 @@
+<ENVELOPE>
+ <HEADER>
+  <TALLYREQUEST>Import Data</TALLYREQUEST>
+ </HEADER>
+ <BODY>
+  <IMPORTDATA>
+   <REQUESTDESC>
+    <REPORTNAME>All Masters</REPORTNAME>
+    <STATICVARIABLES>
+     <SVCURRENTCOMPANY>Demo Frozen Foods Verify</SVCURRENTCOMPANY>
+    </STATICVARIABLES>
+   </REQUESTDESC>
+   <REQUESTDATA>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <UNIT NAME="bx" ACTION="Create">
+      <NAME>bx</NAME>
+      <ISSIMPLEUNIT>Yes</ISSIMPLEUNIT>
+      <DECIMALPLACES>0</DECIMALPLACES>
+     </UNIT>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <UNIT NAME="pcs" ACTION="Create">
+      <NAME>pcs</NAME>
+      <ISSIMPLEUNIT>Yes</ISSIMPLEUNIT>
+      <DECIMALPLACES>0</DECIMALPLACES>
+     </UNIT>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <UNIT NAME="PKT" ACTION="Create">
+      <NAME>PKT</NAME>
+      <ISSIMPLEUNIT>Yes</ISSIMPLEUNIT>
+      <DECIMALPLACES>0</DECIMALPLACES>
+     </UNIT>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Party Legacy" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Party Legacy</NAME>
+      </NAME.LIST>
+      <PARENT>Sundry Debtors</PARENT>
+      <ISBILLWISEON>Yes</ISBILLWISEON>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Party Export" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Party Export</NAME>
+      </NAME.LIST>
+      <PARENT>Sundry Debtors</PARENT>
+      <ISBILLWISEON>Yes</ISBILLWISEON>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Sales Legacy" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Sales Legacy</NAME>
+      </NAME.LIST>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Sales Export" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Sales Export</NAME>
+      </NAME.LIST>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV CGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV CGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>Central Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV SGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV SGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>State Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV IGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV IGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>Integrated Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Round Off" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Round Off</NAME>
+      </NAME.LIST>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TV Bank" ACTION="Create">
+      <NAME.LIST>
+       <NAME>TV Bank</NAME>
+      </NAME.LIST>
+      <PARENT>Bank Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Sunrise Bakery" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Sunrise Bakery</NAME>
+      </NAME.LIST>
+      <PARENT>Sundry Debtors</PARENT>
+      <ISBILLWISEON>Yes</ISBILLWISEON>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="R&amp;S Bakers &apos;Main&apos; &quot;Shop&quot;" ACTION="Create">
+      <NAME.LIST>
+       <NAME>R&amp;S Bakers &apos;Main&apos; &quot;Shop&quot;</NAME>
+      </NAME.LIST>
+      <PARENT>Sundry Debtors</PARENT>
+      <ISBILLWISEON>Yes</ISBILLWISEON>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Sales" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Sales</NAME>
+      </NAME.LIST>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Sales @5%" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Sales @5%</NAME>
+      </NAME.LIST>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Sales @12%" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Sales @12%</NAME>
+      </NAME.LIST>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="CGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>CGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>Central Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="SGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>SGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>State Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="IGST" ACTION="Create">
+      <NAME.LIST>
+       <NAME>IGST</NAME>
+      </NAME.LIST>
+      <PARENT>Duties &amp; Taxes</PARENT>
+      <TAXTYPE>GST</TAXTYPE>
+      <GSTDUTYHEAD>Integrated Tax</GSTDUTYHEAD>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Round Off" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Round Off</NAME>
+      </NAME.LIST>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="HDFC Bank" ACTION="Create">
+      <NAME.LIST>
+       <NAME>HDFC Bank</NAME>
+      </NAME.LIST>
+      <PARENT>Bank Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <STOCKITEM NAME="Kulfi_Punjabi_60ml" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Kulfi_Punjabi_60ml</NAME>
+      </NAME.LIST>
+      <PARENT></PARENT>
+      <BASEUNITS>bx</BASEUNITS>
+     </STOCKITEM>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <STOCKITEM NAME="Vanilla_750ml_Combo" ACTION="Create">
+      <NAME.LIST>
+       <NAME>Vanilla_750ml_Combo</NAME>
+      </NAME.LIST>
+      <PARENT></PARENT>
+      <BASEUNITS>pcs</BASEUNITS>
+     </STOCKITEM>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <STOCKITEM NAME="FrenchFries_2.5Kg" ACTION="Create">
+      <NAME.LIST>
+       <NAME>FrenchFries_2.5Kg</NAME>
+      </NAME.LIST>
+      <PARENT></PARENT>
+      <BASEUNITS>PKT</BASEUNITS>
+     </STOCKITEM>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <STOCKITEM NAME="R&amp;S &lt;Special&gt; &quot;Kulfi&quot; &apos;Box&apos;" ACTION="Create">
+      <NAME.LIST>
+       <NAME>R&amp;S &lt;Special&gt; &quot;Kulfi&quot; &apos;Box&apos;</NAME>
+      </NAME.LIST>
+      <PARENT></PARENT>
+      <BASEUNITS>pcs</BASEUNITS>
+     </STOCKITEM>
+    </TALLYMESSAGE>
+   </REQUESTDATA>
+  </IMPORTDATA>
+ </BODY>
+</ENVELOPE>

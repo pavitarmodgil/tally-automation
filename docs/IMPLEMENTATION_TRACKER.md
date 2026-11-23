@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** v1.1: V-P0.2 Tally verification kit (`tools/tally-verify`, never run against a real Tally here), then V-P0.4 webhook recorder, V-1.1–V-1.15, V-2.1–V-2.8 (`docs/NEXT_PLAN.md`).
+**Next up:** v1.1: V-P0.4 webhook `--record` fixture mode, then V-1.1–V-1.15, V-2.1–V-2.8 (`docs/NEXT_PLAN.md`).
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -211,7 +211,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | ID | Item | Pri | Status | Evidence / notes |
 |---|---|---|---|---|
 | V-P0.1 | Land the work (merge, push, CI on GitHub, prune branches) | Owner | Owner | Owner action, skipped by Claude |
-| V-P0.2 | Tally verification kit `tools/tally-verify` (masters.xml, `npm run tally:verify`, Dr/Cr report) | MUST | Proposed |  |
+| V-P0.2 | Tally verification kit `tools/tally-verify` (masters.xml, `npm run tally:verify`, Dr/Cr report) | MUST | Implemented — needs owner verification | `tools/tally-verify/` + `npm run tally:verify`: masters import (units, ledgers incl. GST duty heads, stock items; `masters.xml` kept in sync by a test); 6 scenarios × both conventions on separate TV party/sales ledgers + every docs/tally-samples file with unique numbers; read-back via Day Book (ISDEEMEDPOSITIVE) and Trial Balance (Dr/Cr columns); verdict + Markdown report; refuses non-test company names; read-only `--inspect` for the 3 legacy vouchers; `--write` for manual import. 10 tests against a scripted stand-in + fake Tally accepts all 12 vouchers. **Never run against a real Tally**; default convention unchanged (ADR 0013 "Result: pending") |
 | V-P0.3 | Automated end-to-end test of the whole loop in `npm run check` (+ crash-after-accept) | MUST | Tested | `tools/test/e2e.test.ts` (runs in `npm run check`): signed webhook POST to `/api/webhooks/whatsapp` "10 kulfi 2 fries" → bot link → customer session → quote → order (idempotent double tap) → staff approve → real bridge agent (`runOnce` + `HttpBridgeApi`) over HTTP → fake Tally Sales voucher → UPI receipt → Receipt voucher → customer balance = before + invoice − receipt. Crash-after-accept variant: unknown → existence check → exactly one voucher. [SHOULD] Playwright browser E2E: not done yet |
 | V-P0.4 | Webhook `--record` mode saving redacted real payloads as fixtures | MUST | Proposed |  |
 | V-P0.5 | CI job builds the Docker image and checks `/health` + `/ready` in the container | MUST | Implemented — needs owner verification | CI job `docker` in `.github/workflows/ci.yml`: `docker build`, run against a `mongo:8.0` service, assert `/health`, `/ready` db true, `/` and SPA fallback, non-root uid, `create-user` inside the container, HEALTHCHECK → healthy, logs on failure. YAML parsed by Prettier. Rehearsed locally without Docker: clean `npm ci` + web build (OK, 84 kB gzip) and the runtime stage (M9). Runs for real on the first push (owner step V-P0.1) |

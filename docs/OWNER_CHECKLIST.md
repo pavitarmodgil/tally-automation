@@ -32,7 +32,8 @@ Read `docs/ACCOUNTING_INTEGRATION.md` first.
 
 - [ ] **Create the ledgers in your Tally company** using the exact names in Settings → Accounting: sales, CGST, SGST, IGST, round-off, cash, bank. Make sure every customer's "Tally ledger" name matches a party ledger with bill-wise details on.
 - [ ] Make sure every catalog item's "Tally stock name" and unit match a stock item and unit in Tally. After the bridge is running, the Accounting sync page's "Check Tally names" lists any mismatches.
-- [ ] **Verify the sample vouchers by manual import** (Gateway of Tally → Import → Transactions) from `docs/tally-samples/`, in a **test company** first. Then open each voucher and check:
+- [ ] **Run the Tally verification kit** against a **test company** (for example "Demo Frozen Foods Verify"): `npm run tally:verify -- --url http://<tally-pc>:9000 --company "Demo Frozen Foods Verify"`. It creates the masters, posts both sign conventions and the samples, reads them back, and prints which convention is correct (`tools/tally-verify/README.md`). Also run its read-only `--inspect` on your real company for the three legacy vouchers `TA-E67EAF`, `TA-C33899`, `TA-3915C3`.
+- [ ] Or **verify the sample vouchers by manual import** (Gateway of Tally → Import → Transactions) from `docs/tally-samples/`, in a **test company** first. Then open each voucher and check:
   - the party is debited and Sales and tax are credited;
   - the bill-wise reference is the invoice number;
   - CGST/SGST or IGST land in the right ledgers.

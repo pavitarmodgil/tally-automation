@@ -6,4 +6,8 @@
 
 The owner verifies on real Tally that the party is **Dr** and Sales/taxes are **Cr** (see `OWNER_CHECKLIST.md`), and flips the switch if not.
 
+**How to verify (added 2026-11-23).** `npm run tally:verify` (`tools/tally-verify/`) posts the same vouchers in both conventions to a test company, each against its own party and sales ledger. It reads them back from the Day Book and from the Trial Balance's Dr/Cr columns, and prints which convention is correct. `--inspect` reads, without changing anything, how the legacy app's three real vouchers from 2026-03-29 were recorded. The kit has not been run against a real Tally yet.
+
+**Result.** *Pending the owner's run.* Record here: date, Tally release, verdict, and whether the default changed.
+
 **Consequences.** No guess is baked in; one setting fixes it without a deploy. Snapshot tests cover both conventions.

@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1.1: Tally verification kit `npm run tally:verify` (tools/tally-verify): posts both sign conventions to a test company, reads back Day Book and Trial Balance, prints which convention is correct; read-only `--inspect` for existing vouchers (2026-11-23). Not yet run against a real Tally.
 - v1.1: CI job `docker` builds the production image and checks `/health`, `/ready`, the SPA, non-root, `create-user` and the HEALTHCHECK inside the container (2026-11-23).
 - v1.1: end-to-end test of the whole loop (WhatsApp webhook → order → approval → bridge → Tally → receipt → balance), plus crash-after-accept, in `npm run check` (2026-11-23).
 - M9 documentation (2026-11-20): root `README.md`; `docs/ARCHITECTURE.md`, `ACCOUNTING_INTEGRATION.md`, `INVOICING_AND_GST.md`, `WHATSAPP.md`, `SECURITY.md`; rewritten `DEPLOYMENT_GUIDE.md`, `PROJECT_OVERVIEW.md`, `PRODUCT_VISION.md`, `RESUME_HIGHLIGHTS.md`; Resolution column in `TECHNICAL_AUDIT.md`; old → new ID map and future scope in `IMPROVEMENT_ROADMAP.md`; final screenshots.
