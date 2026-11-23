@@ -1,5 +1,7 @@
 # Final status: Tally Automation v1 rebuild
 
+> v1.1 (2026-11-23) is summarised in section 14; sections 1–13 describe v1 as of 2026-11-20.
+>
 > 2026-11-20 · branch `claude/zealous-mestorf-749fdb` · 20 commits on top of `main` · **not pushed, not merged, not deployed**. All numbers below were measured on this branch on 2026-11-20.
 
 ## 1. Original condition
@@ -166,3 +168,46 @@ More bullets and talking points: `docs/RESUME_HIGHLIGHTS.md`.
 4. **(2 min) Money.** **Collections**: balances and ageing. **Record payment** for that customer, then watch the receipt voucher sync on **Accounting sync** (and **Download XML**).
 5. **(2 min) The design.** Read `docs/ARCHITECTURE.md`'s bridge sequence diagram and the "Exactly once" section of `docs/ACCOUNTING_INTEGRATION.md`.
 6. **(3 min) What you must do.** Skim `docs/OWNER_CHECKLIST.md`. The first three items are the Atlas password, the git-history decision, and verifying the sample XML in a test Tally company.
+
+## 14. v1.1 (2026-11-23): what changed since v1
+
+Plan: `docs/NEXT_PLAN.md`. Tracker: the v1.1 section of `docs/IMPLEMENTATION_TRACKER.md` (one row per item, with evidence). Still **not pushed, not merged, not deployed**.
+
+**Built** (each commit had `npm run check` green; UI checked in a browser at 375, 1024 and 1280 px; what still needs real systems is in the owner table below):
+
+- End-to-end test of the whole loop over HTTP, crash-after-accept included (P0.3); CI builds and boots the Docker image (P0.5, first runs on push).
+- Customer shop: unit names and pack prices, order in petis; usual items once; minimum-order progress; repeat card; live status; **Hindi**, remembered per customer.
+- Admin: inbox tiles as links, state names, items table that fits at 1024 px, keyboard shortcuts, live updates over SSE with a new-order sound, simulator shows templates as WhatsApp would.
+- **First-run setup**: claim the owner in the browser with a setup code, then a checklist (business, Tally, catalog, staff, WhatsApp test).
+- **Import from Tally**: stock items and Sundry Debtors through the bridge, reviewed as new / changed / missing, imported row by row.
+- WhatsApp **daily summary** and **Tally-offline alert**; **Export all data** ZIP; **My account** with sessions and new-device alerts; shared **rate limits** across instances (`RATE_LIMIT_STORE=mongo`).
+- Bridge `--check`, rotating log file, PowerShell install scripts. Fixed a real bug on the way: the standalone bridge exited after its first round.
+- Richer demo seed, `npm run demo -- --fresh` for the first-run flow, a webhook recorder for real Meta payloads, and a Tally verification kit for the sign convention.
+
+**Tests at the last commit:**
+
+| Workspace | Tests |
+|---|---:|
+| packages/core | 313 |
+| packages/tally | 68 |
+| packages/whatsapp | 38 |
+| packages/fake-tally | 8 |
+| apps/bridge | 15 |
+| apps/api | 125 |
+| apps/web (Vitest) | 41 |
+| tools | 21 |
+| **Total** | **629**, all passing (v1: 526) |
+
+**Needs the owner** (implemented here, unverifiable without real systems):
+
+| Item | What to run |
+|---|---|
+| Sign convention on real Tally (P0.2) | `npm run tally:verify` on a test company (`tools/tally-verify/README.md`) |
+| Import from Tally field names (V-1.15) | `npm run tally:verify -- --import-check` on the real company, read-only |
+| Bridge install scripts (V-2.5) | `scripts\install-service.ps1` or `install-task.ps1` on the Tally PC; restart once |
+| Real Meta payloads (P0.4) | `node apps/api/src/main.ts --record <dir>` with a test number (`docs/WHATSAPP.md`) |
+| Docker image in CI (P0.5) | First push runs the `docker` job |
+| Backups (V-2.4) | Restore drill in `docs/BACKUPS.md` |
+| Merge/push (P0.1), Atlas perf (P2.7), git-history PII (P2.9), P3 | Owner decisions |
+
+Not done: a Playwright browser test of the flow (a SHOULD under P0.3). It needs browser binaries downloaded, which was out of scope here; the HTTP end-to-end test and the per-page web tests cover the same steps without a real browser.

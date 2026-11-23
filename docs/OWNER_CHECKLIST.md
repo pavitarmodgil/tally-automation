@@ -19,18 +19,19 @@ Do them roughly in this order. Each step says how to check it worked.
 
 ## 3. First login and settings
 
-- [ ] **Create the first owner user** on a machine whose `.env` points at the production database:
-  `node tools/create-user.ts --username <you> --name "<Your Name>" --role owner`
-  It asks for the password with input hidden. The legacy shared admin password is **not** carried over. *Check:* you can sign in at `/admin`.
+- [ ] **Create the first owner user.** Open `https://<your-domain>/admin`: with no accounts it shows **Set up Tally Automation**. The setup code is in the app's log on the line that starts `First-run setup`. (Or, from a machine whose `.env` points at the production database: `node tools/create-user.ts --username <you> --name "<Your Name>" --role owner`.) The legacy shared admin password is **not** carried over. *Check:* you land on the **Set up** checklist; follow it.
+- [ ] **Your phone on your user** (Users → you): new-device sign-in alerts go there.
 - [ ] **Settings → Business and Invoicing:** legal name, address, GSTIN, state, phone, minimum order value, cut-off note; invoice and receipt prefixes, number format, authorised signatory.
 - [ ] **Set your UPI ID** (Settings → Collections: business UPI ID and payee name). Customers' "Pay" button and QR use it. *Check:* the Pay link on a test customer's Account page opens your UPI app with your name and the right amount. Make a ₹1 test payment to yourself if you want to be sure.
 - [ ] Add staff users with the right roles (Users page): owner, manager, order desk, salesman.
+- [ ] **Settings → Alerts:** turn on the daily summary if you want it, and check the Tally-offline alert's business hours. Both go to Settings → WhatsApp → staff alert numbers.
 
 ## 4. Tally
 
 Read `docs/ACCOUNTING_INTEGRATION.md` first.
 
 - [ ] **Create the ledgers in your Tally company** using the exact names in Settings → Accounting: sales, CGST, SGST, IGST, round-off, cash, bank. Make sure every customer's "Tally ledger" name matches a party ledger with bill-wise details on.
+- [ ] **Import from Tally** (Catalog → Import from Tally) instead of typing the catalog and customers again. First run the read-only check on your real company and compare a few rows: `npm run tally:verify -- --import-check --url http://<tally-pc>:9000 --company "<your company>"` (it saves Tally's answers; keep the folder private).
 - [ ] Make sure every catalog item's "Tally stock name" and unit match a stock item and unit in Tally. After the bridge is running, the Accounting sync page's "Check Tally names" lists any mismatches.
 - [ ] **Run the Tally verification kit** against a **test company** (for example "Demo Frozen Foods Verify"): `npm run tally:verify -- --url http://<tally-pc>:9000 --company "Demo Frozen Foods Verify"`. It creates the masters, posts both sign conventions and the samples, reads them back, and prints which convention is correct (`tools/tally-verify/README.md`). Also run its read-only `--inspect` on your real company for the three legacy vouchers `TA-E67EAF`, `TA-C33899`, `TA-3915C3`.
 - [ ] Or **verify the sample vouchers by manual import** (Gateway of Tally → Import → Transactions) from `docs/tally-samples/`, in a **test company** first. Then open each voucher and check:
@@ -40,7 +41,7 @@ Read `docs/ACCOUNTING_INTEGRATION.md` first.
   If the debit/credit sides look reversed, switch Settings → Accounting → "Amount sign convention" from `legacy` to `tally-export` and import the matching samples again (ADR 0013). The legacy shape was accepted by TallyPrime EDU on 2026-03-29, but acceptance alone does not prove the ledger sides are right.
 - [ ] **If you still use TallyPrime EDU:** it only accepts certain dates. Use Settings → Accounting → voucher date "Fixed date (TallyPrime EDU)" until you move to a licensed copy, then switch back to "invoice date".
 - [ ] **Enable TallyPrime's HTTP server** on port 9000 on the Tally PC.
-- [ ] **Install the Tally Bridge** on the Tally PC: run `npm run package:bridge`, copy `dist/tally-bridge/` across, set `.env` with a key from Settings → "Tally bridge key" → Create new bridge key, and install it as a Windows service (NSSM or Task Scheduler; steps in `docs/ACCOUNTING_INTEGRATION.md`). *Check:* the Accounting sync page says "Tally connected" and a test order you approve shows "In Tally". Open it in Tally.
+- [ ] **Install the Tally Bridge** on the Tally PC: run `npm run package:bridge`, copy `dist/tally-bridge/` across, set `.env` with a key from Settings → "Tally bridge key" → Create new bridge key, run `node bridge\main.js --check` there until every line says OK, then install it with `scripts\install-service.ps1` (NSSM) or `scripts\install-task.ps1` (Task Scheduler) from an administrator PowerShell (`docs/ACCOUNTING_INTEGRATION.md`). These scripts have not been run on a real PC yet. *Check:* the Accounting sync page says "Tally connected" and a test order you approve shows "In Tally". Open it in Tally. Restart the PC once and check it comes back by itself.
 
 ## 5. WhatsApp
 
@@ -64,6 +65,12 @@ Read `docs/WHATSAPP.md` first.
 
 - [ ] **E-invoicing:** decide whether e-invoicing (IRN) applies to your turnover. The threshold was ₹5 crore aggregate turnover under the 2023 notification; confirm the current rule with your CA. This app does **not** generate IRNs. If e-invoicing applies, invoices must also be reported to the IRP, for example from Tally or a GSP (see `docs/INVOICING_AND_GST.md`).
 - [ ] Confirm the invoice particulars, the numbering format (16 characters or fewer, unique per financial year) and the round-off treatment match how you file returns.
+
+## 7b. Backups
+
+- [ ] Choose database backups (Atlas tier or a weekly `mongodump`) and do the restore drill once: `docs/BACKUPS.md`.
+- [ ] Settings → **Export all data (.zip)** once a month, kept somewhere private.
+- [ ] Running more than one app instance? Set `RATE_LIMIT_STORE=mongo` (`docs/DEPLOYMENT_GUIDE.md`).
 
 ## 8. Go live
 
