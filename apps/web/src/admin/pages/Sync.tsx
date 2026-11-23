@@ -37,12 +37,25 @@ interface Overview {
     offlineSince: string | null;
     lastSyncAt: string | null;
     agentVersion: string | null;
+    latestAgentVersion?: string;
     keyPrefix: string | null;
   };
   counts: Record<string, number>;
   problems: Job[];
   recent: Job[];
   masters: { fetchedAt: string; ledgers: number; stockItems: number; units: number } | null;
+}
+
+/** "1.0.0" is older than "1.1.0" (numeric parts, so 1.10 > 1.9). */
+export function olderVersion(have: string, latest: string): boolean {
+  const a = have.split(".").map(Number);
+  const b = latest.split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x !== y) return x < y;
+  }
+  return false;
 }
 
 export function SyncPage() {
@@ -112,6 +125,11 @@ export function SyncPage() {
                     Transport: {o.transport} · last heartbeat {relative(o.bridge.lastHeartbeatAt)} ·
                     last sync {relative(o.bridge.lastSyncAt)}
                     {o.bridge.agentVersion ? ` · bridge ${o.bridge.agentVersion}` : ""}
+                    {o.bridge.agentVersion &&
+                    o.bridge.latestAgentVersion &&
+                    olderVersion(o.bridge.agentVersion, o.bridge.latestAgentVersion)
+                      ? ` (update to ${o.bridge.latestAgentVersion} available)`
+                      : ""}
                     {o.bridge.offlineSince && !ok
                       ? ` · offline since ${fmtDateTime(o.bridge.offlineSince)}`
                       : ""}

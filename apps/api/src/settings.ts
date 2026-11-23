@@ -156,6 +156,17 @@ export const SettingsSchema = z
         narration: z.string().trim().max(200).default("Order {order} via {source}"),
       })
       .prefault({}),
+    /** WhatsApp alerts to the staff alert numbers (services/alerts.ts). */
+    alerts: z
+      .object({
+        dailySummary: z.boolean().default(false),
+        dailySummaryAt: clock.default("20:00"),
+        bridgeOffline: z.boolean().default(true),
+        bridgeOfflineMinutes: z.number().int().min(5).max(240).default(15),
+        businessHoursStart: clock.default("09:00"),
+        businessHoursEnd: clock.default("21:00"),
+      })
+      .prefault({}),
     whatsapp: z
       .object({
         templates: z.partialRecord(z.enum(TEMPLATE_KEYS), template).default({}),

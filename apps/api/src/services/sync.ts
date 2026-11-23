@@ -9,6 +9,7 @@
  * lease expiry (scheduler) → unknown with verifyBeforePost: the bridge asks Tally whether
  *          the voucher number exists before re-posting.
  */
+import { AGENT_VERSION } from "@tally/bridge";
 import type { ClaimedJob, HeartbeatReply, JobReport, MastersReport } from "@tally/bridge";
 import {
   buildReceiptVoucherXml,
@@ -597,6 +598,7 @@ export async function syncOverview(ctx: AppContext) {
       offlineSince: bridge?.offlineSince ?? null,
       lastSyncAt: bridge?.lastSyncAt ?? null,
       agentVersion: bridge?.agentVersion ?? null,
+      latestAgentVersion: AGENT_VERSION,
       keyPrefix: bridge?.keyPrefix ?? null,
       keyCreatedAt: bridge?.keyCreatedAt ?? null,
     },

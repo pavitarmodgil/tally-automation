@@ -28,7 +28,16 @@ function customerPhone(order: OrderDoc, customer: CustomerDoc): string | undefin
   return order.contactPhone ?? customer.phones[0];
 }
 
-async function staffAlert(ctx: AppContext, message: string, event: string): Promise<void> {
+/**
+ * Alert every staff alert number. `oneLine` is the template version: Meta rejects template
+ * parameters with line breaks, so multi-line messages pass a single-line form too.
+ */
+export async function staffAlert(
+  ctx: AppContext,
+  message: string,
+  event: string,
+  oneLine: string = message,
+): Promise<void> {
   const settings = await getSettings(ctx);
   for (const to of settings.whatsapp.staffAlertNumbers) {
     await send(ctx, {
@@ -37,7 +46,7 @@ async function staffAlert(ctx: AppContext, message: string, event: string): Prom
       summary: message,
       respectOptOut: false,
       free: () => ctx.whatsapp.sendText(to, message),
-      template: { key: "staff_alert", params: [message] },
+      template: { key: "staff_alert", params: [oneLine] },
     });
   }
 }

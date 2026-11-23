@@ -14,6 +14,7 @@ interface SettingsResponse {
     orders: Json;
     collections: Json & { reminders: Json };
     accounting: Json & { ledgers: Json };
+    alerts: Json;
     whatsapp: Json & {
       templates: Record<string, { name: string; language: string }>;
       staffAlertNumbers: string[];
@@ -150,6 +151,14 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
       TEMPLATE_KEYS.map((k) => [k, s.whatsapp.templates[k]?.name ?? ""]),
     ),
     language: Object.values(s.whatsapp.templates)[0]?.language ?? "en",
+  });
+  const [al, setAl] = useState({
+    dailySummary: Boolean(s.alerts.dailySummary),
+    dailySummaryAt: String(s.alerts.dailySummaryAt ?? "20:00"),
+    bridgeOffline: Boolean(s.alerts.bridgeOffline),
+    bridgeOfflineMinutes: String(s.alerts.bridgeOfflineMinutes ?? 15),
+    businessHoursStart: String(s.alerts.businessHoursStart ?? "09:00"),
+    businessHoursEnd: String(s.alerts.businessHoursEnd ?? "21:00"),
   });
   const [bridgeKey, setBridgeKey] = useState<string | null>(null);
 
@@ -495,6 +504,54 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
             text(`w-t-${k}`, k.replace(/_/g, " "), wa.templates[k] ?? "", (v) =>
               setWa({ ...wa, templates: { ...wa.templates, [k]: v } }),
             ),
+          )}
+        </div>
+      </Section>
+
+      <Section
+        title="Alerts"
+        editable={editable}
+        onSave={save("Alerts", {
+          alerts: {
+            dailySummary: al.dailySummary,
+            dailySummaryAt: al.dailySummaryAt,
+            bridgeOffline: al.bridgeOffline,
+            bridgeOfflineMinutes: Number(al.bridgeOfflineMinutes),
+            businessHoursStart: al.businessHoursStart,
+            businessHoursEnd: al.businessHoursEnd,
+          },
+        })}
+      >
+        <p className="small muted">
+          Sent on WhatsApp to the staff alert numbers above
+          {wa.staff.trim() ? "" : " (none yet, so nothing is sent)"}.
+        </p>
+        {check(
+          "Daily summary: today's orders, waiting for review, sync problems, overdue",
+          al.dailySummary,
+          (v) => setAl({ ...al, dailySummary: v }),
+        )}
+        <div className="form-grid">
+          {text("al-at", "Daily summary at (IST)", al.dailySummaryAt, (v) =>
+            setAl({ ...al, dailySummaryAt: v }),
+          )}
+        </div>
+        {check("Tell me when the Tally PC or bridge goes offline", al.bridgeOffline, (v) =>
+          setAl({ ...al, bridgeOffline: v }),
+        )}
+        <div className="form-grid">
+          {text(
+            "al-min",
+            "After minutes offline",
+            al.bridgeOfflineMinutes,
+            (v) => setAl({ ...al, bridgeOfflineMinutes: v }),
+            "5 to 240",
+          )}
+          {text("al-from", "Business hours from (IST)", al.businessHoursStart, (v) =>
+            setAl({ ...al, businessHoursStart: v }),
+          )}
+          {text("al-to", "until (IST)", al.businessHoursEnd, (v) =>
+            setAl({ ...al, businessHoursEnd: v }),
           )}
         </div>
       </Section>

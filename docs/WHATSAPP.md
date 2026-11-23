@@ -84,6 +84,14 @@ Off by default. Settings → Collections → reminders sets:
 
 Customers who sent `STOP` never get them. Staff can also send one reminder from Collections. Reminders outside the 24-hour window need the `payment_reminder` template.
 
+### Alerts to the owner and staff
+
+Sent to Settings → WhatsApp → staff alert numbers. Outside the 24-hour window they use the `staff_alert` template, so approve it.
+
+- New orders and "I've paid" claims (always on).
+- **Daily summary** (Settings → Alerts, off by default, 20:00 IST): orders and value today, waiting for review, sync problems, overdue total and the top 3 overdue customers. Once a day; the template version is one line because Meta rejects line breaks in template parameters.
+- **Tally offline** (on by default): when the bridge has not called in, or cannot reach Tally, for 15 minutes (adjustable) during business hours (09:00–21:00 IST by default). Once per outage, then one "connected again" message.
+
 ## Customising the texts
 
 Every bot message is in `TEXTS` in `apps/api/src/services/messages.ts`, in plain English that reads naturally to Hinglish speakers. Any of them can be overridden in Settings → WhatsApp → texts (keep the `{placeholders}`).

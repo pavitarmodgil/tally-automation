@@ -347,6 +347,7 @@ a.stat:hover .stat-go {
 .toggle input {
   width: 18px;
   height: 18px;
+  flex: none; /* keep its size when the label wraps */
 }
 .login {
   min-height: 100vh;

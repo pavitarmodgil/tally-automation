@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** V-2.2 daily owner summary + V-2.3 bridge-offline alert → V-2.1 web test depth → V-2.4 export all → V-2.5 bridge --check/scripts → V-2.6 sessions → V-2.8 rate limits.
+**Next up:** V-2.1 web test depth → V-2.4 export all + backups doc → V-2.5 bridge --check/scripts → V-2.6 sessions → V-2.8 rate limits.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -231,8 +231,8 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-1.14 | First-run setup wizard on an empty database | MUST | Tested | No accounts → /admin shows Set up Tally Automation; owner created with a setup code derived from APP_SECRET (logged at start-up, dead once an owner exists; one claim wins via a unique doc; rate-limited). Checklist reads each step from the data (business, Tally, catalog, staff, WhatsApp test) with inline bridge key and test send; Inbox banner until Finish. apps/api/test/setup.test.ts (6), apps/web/src/test/setup.test.tsx (2); browser via npm run demo -- --fresh at 375/1024/1280: claim → checklist, test not sent outside the window then sent after hi. npm run check green. |
 | V-1.15 | Import catalog and customers from Tally with a diff | MUST | Implemented — needs owner verification | Bridge 1.1 reads stock items (unit, HSN, GST, group) and Sundry Debtors (GSTIN, state, address, mobile) on request; tolerant parsers for both Tally shapes (packages/tally/test/import.test.ts); diff new/changed/missing with typo hint, per-row import, new items hidden at price 0 (apps/api/test/tally-import.test.ts, 6 tests); demo loop over HTTP bridge (tools/test/e2e.test.ts); page test (apps/web/src/test/tally-import.test.tsx); browser 375/1024/1280: fetch → review → imported 2 items, 1 updated, 2 customers, 1 updated. Owner: run npm run tally:verify -- --import-check (read-only) on the real company. |
 | V-2.1 | Web test depth: every data-changing button | MUST | Proposed |  |
-| V-2.2 | Daily owner summary on WhatsApp (8 pm) | MUST | Proposed |  |
-| V-2.3 | Bridge-offline alert (15 min, business hours); version in admin | MUST | Proposed |  |
+| V-2.2 | Daily owner summary on WhatsApp (8 pm) | MUST | Tested | Settings → Alerts: daily summary (off by default, 20:00 IST) to the staff alert numbers: orders/value today, to review, sync problems, overdue + top 3. Once per IST day; one-line template version. apps/api/test/alerts.test.ts; in the demo, switched on in Settings at 375 px → the scheduler sent it to the staff number (simulator). |
+| V-2.3 | Bridge-offline alert (15 min, business hours); version in admin | MUST | Tested | Bridge quiet or Tally unreachable for N min (15 default) in business hours → one alert per outage, then 'connected again'; waits for business hours; off switch; none in accounting mode None. Sync page shows the bridge version and 'update available' (olderVersion test). apps/api/test/alerts.test.ts (4 tests incl. both). |
 | V-2.4 | Backups doc + owner "Export all data" (zip of CSVs) | MUST | Proposed |  |
 | V-2.5 | Bridge Windows scripts (NSSM install/uninstall), rotating log, `--check` | MUST | Proposed |  |
 | V-2.6 | Active sessions list with revoke; new-device login alert | MUST | Proposed |  |
