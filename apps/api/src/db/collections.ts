@@ -3,6 +3,7 @@
  * Ids are UUID strings so they travel through URLs and JSON unchanged.
  */
 import type { TallyDebtor, TallyStockItem } from "@tally/tally";
+import type { RateLimitDoc } from "../http/rate-limit.ts";
 import type { Collection, Db } from "mongodb";
 import type {
   CartLine,
@@ -392,6 +393,7 @@ export interface Collections {
   locks: Collection<LockDoc>;
   masters: Collection<MastersDoc>;
   tallyImport: Collection<TallyImportDoc>;
+  rateLimits: Collection<RateLimitDoc>;
   settings: Collection<{ _id: string } & Record<string, unknown>>;
 }
 
@@ -419,6 +421,7 @@ export function collections(db: Db): Collections {
     locks: db.collection("locks"),
     masters: db.collection("masters"),
     tallyImport: db.collection("tallyImport"),
+    rateLimits: db.collection("rateLimits"),
     settings: db.collection("settings"),
   };
 }
@@ -429,6 +432,7 @@ export async function ensureIndexes(c: Collections): Promise<void> {
   await Promise.all([
     c.users.createIndex({ username: 1 }, { unique: true }),
     c.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    c.rateLimits.createIndex({ resetTime: 1 }, { expireAfterSeconds: 0 }),
     c.sessions.createIndex({ kind: 1, subjectId: 1 }),
     c.loginAttempts.createIndex({ updatedAt: 1 }, { expireAfterSeconds: day }),
     c.customers.createIndex(

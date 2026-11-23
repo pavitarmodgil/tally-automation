@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** V-2.8 rate-limit store (shared MongoDB counters behind RATE_LIMIT_STORE) + doc → final docs (FINAL_STATUS v1.1 section, handover) and report.
+**Next up:** v1.1 Claude-side items done. Owner: P0.1 merge/push, P0.2 real-Tally verification, V-1.15 --import-check, V-2.5 bridge scripts on the Tally PC, V-2.7 Atlas perf, V-2.9 history, P3.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -237,7 +237,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-2.5 | Bridge Windows scripts (NSSM install/uninstall), rotating log, `--check` | MUST | Implemented — needs owner verification | node bridge/main.js --check: app /health, key (one heartbeat), Tally HTTP, company open (LINEERROR = not open); plain-language OK/FAIL lines, exit 0/1 (apps/bridge/test/check.test.ts; packaged bridge --check as its own process in tools/test/package-bridge.test.ts). Rotating log file BRIDGE_LOG_FILE / --log-file (5 MB, 3 kept; tested). scripts/install-service.ps1 (NSSM: check first, auto start, restart, rotated log), uninstall-service.ps1, install-task.ps1 (Task Scheduler at boot as SYSTEM, restart every minute), uninstall-task.ps1 — shipped in the package; 0 PowerShell parse errors and every scheduled-task parameter exists on Windows 11. Not run on a real Tally PC (owner). |
 | V-2.6 | Active sessions list with revoke; new-device login alert | MUST | Tested | My account: change password (repeat checked first) and 'Where you're signed in' (device label, sign-in/last active, masked IP, sign out one / everywhere else; this browser protected). Owner: Users → Sign out everywhere; GET /users/:id/sessions. Device cookie ta_d (HttpOnly, /api/admin) + last 10 hashes per user: a device new to an account WhatsApps the owners' phones (not on the account's first sign-in) and audits auth.new_device. apps/api/test/sessions.test.ts (4), apps/web/src/test/account.test.tsx; browser 375/1024/1280. npm run check green. |
 | V-2.7 | Perf against real Atlas | Owner | Owner | Needs a real Atlas cluster: owner action |
-| V-2.8 | Rate limits: single-instance documented or Mongo store | MUST | Proposed |  |
+| V-2.8 | Rate limits: single-instance documented or Mongo store | MUST | Tested | One limiter factory (apps/api/src/http/rate-limit.ts) for all 7 limiters; RATE_LIMIT_STORE=memory (default, one instance) or mongo (MongoRateLimitStore: one atomic pipeline upsert per hit, TTL-cleaned rateLimits, passOnStoreError). apps/api/test/rate-limit.test.ts: two app instances on one DB share the setup-claim limit with mongo (11th → 429 on either) and don't with memory; store window/decrement/reset. Documented in SECURITY.md, DEPLOYMENT_GUIDE env table, .env.example. npm run check green. |
 | V-2.9 | Git history PII rewrite | Owner | Owner | Owner decision, skipped by Claude |
 
 ## Legacy audit IDs → rebuild IDs

@@ -1,5 +1,4 @@
 import type { Request, Response, Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { PERMISSIONS, can } from "@tally/core";
 import type { AppContext } from "../../context.ts";
@@ -10,6 +9,7 @@ import {
   setSessionCookie,
 } from "../../http/cookies.ts";
 import { STAFF_POLICY, staffSession, type RouteInfo } from "../../http/guard.ts";
+import { limiter } from "../../http/rate-limit.ts";
 import {
   createSession,
   deleteSession,
@@ -34,19 +34,11 @@ import { ClaimInput, claimOwner, needsOwner, setupComplete } from "../../service
 
 export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[]): void {
   const secure = ctx.config.isProduction;
-  const loginLimiter = rateLimit({
+  const loginLimiter = limiter(ctx, {
+    name: "login",
     windowMs: 15 * 60_000,
     limit: 30,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    handler: (_req, res) => {
-      res.status(429).json({
-        error: {
-          code: "RATE_LIMITED",
-          message: "Too many sign-in attempts. Please wait a few minutes.",
-        },
-      });
-    },
+    message: "Too many sign-in attempts. Please wait a few minutes.",
   });
 
   /** New staff session, labelled with the device; a device new to the account alerts the owners. */
@@ -84,16 +76,11 @@ export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
   });
 
   // First-run setup (V-1.14): create the first owner with the code from the server log.
-  const claimLimiter = rateLimit({
+  const claimLimiter = limiter(ctx, {
+    name: "setup-claim",
     windowMs: 15 * 60_000,
     limit: 10,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    handler: (_req, res) => {
-      res.status(429).json({
-        error: { code: "RATE_LIMITED", message: "Too many tries. Please wait a few minutes." },
-      });
-    },
+    message: "Too many tries. Please wait a few minutes.",
   });
   registry.push({ method: "POST", path: "/api/admin/setup/claim", access: { kind: "public" } });
   router.post("/setup/claim", claimLimiter, async (req, res) => {

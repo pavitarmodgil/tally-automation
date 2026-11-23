@@ -44,6 +44,8 @@ const EnvSchema = z
     DEMO_MODE: bool.default(false),
     ACCOUNTING_MODE: z.enum(["tally", "none"]).default("tally"),
     TALLY_TRANSPORT: z.enum(["bridge", "direct"]).default("bridge"),
+    /** memory: per process (one instance). mongo: shared by every instance (V-2.8). */
+    RATE_LIMIT_STORE: z.enum(["memory", "mongo"]).default("memory"),
     TALLY_URL: z.url().default("http://127.0.0.1:9000"),
     WHATSAPP_PROVIDER: z.enum(["meta", "simulator", "twilio", "disabled"]).default("disabled"),
     WHATSAPP_GRAPH_VERSION: z

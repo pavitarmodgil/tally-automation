@@ -2,8 +2,8 @@
  * Customer API (/api/c). A customer session sees only that customer's catalog prices,
  * orders, invoices, balance and receipts (§8). No unauthenticated lookup by phone exists.
  */
-import { Router } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { Router, type Request } from "express";
+import { ipKeyGenerator } from "express-rate-limit";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { isIsoDate, normalizePhone } from "@tally/core";
@@ -18,6 +18,7 @@ import {
 } from "../http/cookies.ts";
 import { AppError, notFound } from "../http/errors.ts";
 import { customerPolicy, customerSession, type RouteInfo } from "../http/guard.ts";
+import { limiter } from "../http/rate-limit.ts";
 import { exchangeLink, linkErrorMessage } from "../services/links.ts";
 import {
   cancelOrder,
@@ -39,23 +40,25 @@ const lineSchema = z.object({
 });
 const idParam = z.object({ id: z.string().uuid() });
 
-function limiter(windowMs: number, limit: number, keyByCustomer = false) {
-  return rateLimit({
+/** Customer-route limiter; per customer once signed in, else per IP. */
+function customerLimiter(
+  ctx: AppContext,
+  name: string,
+  windowMs: number,
+  limit: number,
+  keyByCustomer = false,
+) {
+  return limiter(ctx, {
+    name: `c-${name}`,
     windowMs,
     limit,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
+    message: "Too many requests. Please wait a moment.",
     ...(keyByCustomer
       ? {
-          keyGenerator: (req) =>
+          keyGenerator: (req: Request) =>
             req.customer ? `c:${req.customer._id}` : ipKeyGenerator(req.ip ?? "0.0.0.0"),
         }
       : {}),
-    handler: (_req, res) => {
-      res.status(429).json({
-        error: { code: "RATE_LIMITED", message: "Too many requests. Please wait a moment." },
-      });
-    },
   });
 }
 
@@ -77,7 +80,7 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
   add("POST", "/session", "public");
   router.post(
     "/session",
-    limiter(15 * 60_000, 60),
+    customerLimiter(ctx, "session", 15 * 60_000, 60),
     customerSession(ctx, false),
     async (req, res) => {
       const { token } = z
@@ -151,38 +154,48 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
   });
 
   add("POST", "/quote");
-  router.post("/quote", authed, limiter(60_000, 120, true), async (req, res) => {
-    const { lines } = z.object({ lines: z.array(lineSchema).max(200) }).parse(req.body);
-    const quote = await quoteFor(ctx, req.customer!, lines, { allowDiscount: false });
-    res.json({ quote: customerQuoteView(quote) });
-  });
+  router.post(
+    "/quote",
+    authed,
+    customerLimiter(ctx, "quote", 60_000, 120, true),
+    async (req, res) => {
+      const { lines } = z.object({ lines: z.array(lineSchema).max(200) }).parse(req.body);
+      const quote = await quoteFor(ctx, req.customer!, lines, { allowDiscount: false });
+      res.json({ quote: customerQuoteView(quote) });
+    },
+  );
 
   add("POST", "/orders");
-  router.post("/orders", authed, limiter(60 * 60_000, 60, true), async (req, res) => {
-    // Unknown keys (e.g. a tampered "price") are stripped: clients send itemId + qty only.
-    const body = z
-      .object({
-        lines: z.array(lineSchema).min(1).max(200),
-        fingerprint: z.string().max(20_000),
-        idempotencyKey: z.string().min(8).max(64),
-        note: z.string().trim().max(500).optional(),
-        requestedDate: z.string().refine(isIsoDate).optional(),
-        contactPhone: z.string().max(20).optional(),
-      })
-      .parse(req.body);
-    const { order, created } = await placeCustomerOrder(ctx, req.customer!, {
-      lines: body.lines,
-      fingerprint: body.fingerprint,
-      idempotencyKey: body.idempotencyKey,
-      customerNote: body.note,
-      requestedDate: body.requestedDate,
-      contactPhone: body.contactPhone
-        ? (normalizePhone(body.contactPhone) ?? undefined)
-        : req.customer!.phones[0],
-      source: "web",
-    });
-    res.status(created ? 201 : 200).json({ order: customerOrderView(order) });
-  });
+  router.post(
+    "/orders",
+    authed,
+    customerLimiter(ctx, "orders", 60 * 60_000, 60, true),
+    async (req, res) => {
+      // Unknown keys (e.g. a tampered "price") are stripped: clients send itemId + qty only.
+      const body = z
+        .object({
+          lines: z.array(lineSchema).min(1).max(200),
+          fingerprint: z.string().max(20_000),
+          idempotencyKey: z.string().min(8).max(64),
+          note: z.string().trim().max(500).optional(),
+          requestedDate: z.string().refine(isIsoDate).optional(),
+          contactPhone: z.string().max(20).optional(),
+        })
+        .parse(req.body);
+      const { order, created } = await placeCustomerOrder(ctx, req.customer!, {
+        lines: body.lines,
+        fingerprint: body.fingerprint,
+        idempotencyKey: body.idempotencyKey,
+        customerNote: body.note,
+        requestedDate: body.requestedDate,
+        contactPhone: body.contactPhone
+          ? (normalizePhone(body.contactPhone) ?? undefined)
+          : req.customer!.phones[0],
+        source: "web",
+      });
+      res.status(created ? 201 : 200).json({ order: customerOrderView(order) });
+    },
+  );
 
   add("PATCH", "/me");
   router.patch("/me", authed, async (req, res) => {
@@ -315,22 +328,27 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
   });
 
   add("POST", "/payments");
-  router.post("/payments", authed, limiter(60 * 60_000, 20, true), async (req, res) => {
-    const body = z
-      .object({
-        amountPaise: z.number().int().min(100).max(1_00_00_000_00),
-        utr: z
-          .string()
-          .trim()
-          .regex(/^[A-Za-z0-9]{6,30}$/, "Enter the UTR / reference number from your UPI app"),
-        orderIds: z.array(z.string().uuid()).max(50).optional(),
-      })
-      .parse(req.body);
-    const receipt = await claimPayment(ctx, req.customer!, body);
-    res.status(201).json({
-      receipt: { id: receipt._id, status: receipt.status, amountPaise: receipt.amountPaise },
-    });
-  });
+  router.post(
+    "/payments",
+    authed,
+    customerLimiter(ctx, "payments", 60 * 60_000, 20, true),
+    async (req, res) => {
+      const body = z
+        .object({
+          amountPaise: z.number().int().min(100).max(1_00_00_000_00),
+          utr: z
+            .string()
+            .trim()
+            .regex(/^[A-Za-z0-9]{6,30}$/, "Enter the UTR / reference number from your UPI app"),
+          orderIds: z.array(z.string().uuid()).max(50).optional(),
+        })
+        .parse(req.body);
+      const receipt = await claimPayment(ctx, req.customer!, body);
+      res.status(201).json({
+        receipt: { id: receipt._id, status: receipt.status, amountPaise: receipt.amountPaise },
+      });
+    },
+  );
 
   router.use((_req, _res, next) => next(notFound("Endpoint")));
   return router;

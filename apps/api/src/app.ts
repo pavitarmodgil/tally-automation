@@ -3,13 +3,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import compression from "compression";
 import express, { type Express, type Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import type { AppContext } from "./context.ts";
 import { PRINT_CSS } from "./documents/html.ts";
 import { errorHandler, notFoundHandler } from "./http/errors.ts";
 import { csrfGuard, type RouteInfo } from "./http/guard.ts";
+import { limiter } from "./http/rate-limit.ts";
 import { scrubUrl } from "./logger.ts";
 import { adminRouter, type AdminExtension } from "./routes/admin/index.ts";
 import { bridgeRoutes } from "./routes/bridge.ts";
@@ -99,16 +99,11 @@ export function createApp(ctx: AppContext, extensions: AppExtensions = {}): Expr
 
   app.use(
     "/api",
-    rateLimit({
+    limiter(ctx, {
+      name: "api",
       windowMs: 60_000,
       limit: 600,
-      standardHeaders: "draft-8",
-      legacyHeaders: false,
-      handler: (_req, res) => {
-        res.status(429).json({
-          error: { code: "RATE_LIMITED", message: "Too many requests. Please slow down." },
-        });
-      },
+      message: "Too many requests. Please slow down.",
     }),
   );
 

@@ -128,7 +128,8 @@ No open issues were found in authentication, authorisation, CSRF, webhook verifi
 ## Known limits
 
 - **No second factor** for staff. Owner accounts rely on a strong password, lockout and session revocation. TOTP for owners is a sensible next step.
-- **Rate limits and live updates are per process** (in memory). With several instances behind a load balancer, each keeps its own counters, and a live-update message only reaches clients of the instance that emitted it. Login lockout is stored in MongoDB, so it holds across instances. Live streams carry only authorised ids and labels, and pages re-fetch through the normal permission checks.
+- **Rate limits are per process by default** (`RATE_LIMIT_STORE=memory`). With more than one instance, set `RATE_LIMIT_STORE=mongo`: every limiter (API-wide, login, setup claim, link exchange, quotes, orders, payments) then counts in MongoDB and the instances share one limit (tested with two instances on one database). If MongoDB is unreachable the limiter lets requests through and logs it. Login lockout is always stored in MongoDB.
+- **Live updates are per process.** With several instances, a live-update message only reaches clients of the instance that emitted it (pages still refresh on their own actions). Live streams carry only authorised ids and labels, and pages re-fetch through the normal permission checks.
 - **Order links are bearer tokens.** Whoever opens a forwarded link first gets that customer's session. Links are single-exchange and expire, and staff can revoke sessions, but a customer who forwards an unused link gives it away.
 - **A customer's WhatsApp account is their identity.** Whoever controls the phone can order as them, as with any WhatsApp ordering.
 - **"I've paid" is a claim, not a payment.** Staff confirm UTRs by hand; there is no payment gateway yet (ADR 0007).

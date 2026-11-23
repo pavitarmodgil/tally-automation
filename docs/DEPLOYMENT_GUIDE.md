@@ -48,6 +48,7 @@ Validated at start. The process exits listing every problem. In development they
 | `LOG_LEVEL` | no | `info` | `fatal`…`trace`, `silent` |
 | `ACCOUNTING_MODE` | no | `tally` | `tally` or `none` (initial value) |
 | `TALLY_TRANSPORT` | no | `bridge` | `bridge` or `direct` |
+| `RATE_LIMIT_STORE` | no | `memory` | `memory` for one instance; `mongo` when more than one instance runs, so every instance shares the rate-limit counters (collection `rateLimits`) |
 | `TALLY_URL` | direct only | `http://127.0.0.1:9000` | Tally's HTTP server, as seen from the app |
 | `WHATSAPP_PROVIDER` | no | `disabled` | `meta`, `disabled`, or `simulator` (development only); `twilio` is not built in v1 |
 | `WHATSAPP_GRAPH_VERSION` | no | `v26.0` | Meta Graph API version |
