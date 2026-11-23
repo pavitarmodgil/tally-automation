@@ -10,13 +10,15 @@ import { notFound } from "../../http/errors.ts";
 import { staffRoutes, type RouteInfo } from "../../http/guard.ts";
 import { getCustomerFor } from "../../services/customers.ts";
 import { issueOrderLink } from "../../services/links.ts";
-import { text } from "../../services/messages.ts";
+import { renderTemplateBody, text } from "../../services/messages.ts";
 import { sendInvoiceDocument } from "../../services/notifications.ts";
 import { send } from "../../services/notify.ts";
 import { getOrderForStaff } from "../../services/orders.ts";
 import { sendPaymentReminder } from "../../services/reminders.ts";
 import { getSettings } from "../../services/settings.ts";
 import { processEvents } from "../webhook.ts";
+import type { SimEntry } from "@tally/whatsapp";
+import { TEMPLATE_KEYS, type TemplateKey } from "../../settings.ts";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -73,6 +75,21 @@ export function whatsappRoutes(ctx: AppContext, router: Router, registry: RouteI
     if (!ctx.simulator || ctx.config.isProduction) throw notFound("WhatsApp simulator");
     return ctx.simulator;
   };
+  /** Show template sends the way the customer would see them: the approved body, filled in. */
+  const renderConversation = async (entries: SimEntry[]) => {
+    const settings = await getSettings(ctx);
+    const byName = new Map<string, TemplateKey>();
+    for (const key of TEMPLATE_KEYS) {
+      byName.set(key, key);
+      const configured = settings.whatsapp.templates[key]?.name;
+      if (configured) byName.set(configured, key);
+    }
+    return entries.map((e) => {
+      if (e.direction !== "out" || e.kind !== "template" || !e.template) return e;
+      const key = byName.get(e.template.name);
+      return key ? { ...e, text: renderTemplateBody(key, e.template.params) } : e;
+    });
+  };
 
   r.get("/simulator", "simulator.use", async (req, res) => {
     const s = sim();
@@ -89,7 +106,7 @@ export function whatsappRoutes(ctx: AppContext, router: Router, registry: RouteI
         displayName: c.displayName,
         phones: c.phones,
       })),
-      conversation: phone ? s.conversation(phone) : [],
+      conversation: phone ? await renderConversation(s.conversation(phone)) : [],
     });
   });
 
@@ -116,7 +133,7 @@ export function whatsappRoutes(ctx: AppContext, router: Router, registry: RouteI
     if (!ctx.whatsapp.verifyWebhook(wr).ok) throw notFound("Simulator");
     await processEvents(ctx, ctx.whatsapp.parseInbound(wr));
     await ctx.events.idle();
-    res.json({ conversation: s.conversation(from) });
+    res.json({ conversation: await renderConversation(s.conversation(from)) });
   });
 
   r.post("/simulator/status", "simulator.use", async (req, res) => {

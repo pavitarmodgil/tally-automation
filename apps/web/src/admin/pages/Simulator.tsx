@@ -14,6 +14,7 @@ interface Entry {
   rows?: Array<{ id: string; title: string; description?: string }>;
   url?: string;
   document?: { link?: string; filename: string };
+  template?: { name: string; params: string[] };
   status?: string;
   at: string;
 }
@@ -99,26 +100,33 @@ export function SimulatorPage() {
                       </a>
                     </div>
                   ) : null}
-                  {m.direction === "out" && (m.kind === "buttons" || m.kind === "list") ? (
-                    <div className="choices">
-                      {(m.kind === "buttons" ? m.buttons : m.rows)?.map((c) => (
-                        <Button
-                          key={c.id}
-                          size="sm"
-                          onClick={() => void send({ replyId: c.id, title: c.title })}
-                        >
-                          {c.title}
-                        </Button>
-                      ))}
-                    </div>
-                  ) : null}
                   <div className="meta">
                     {new Date(m.at).toLocaleTimeString("en-IN", {
                       hour: "numeric",
                       minute: "2-digit",
                     })}
-                    {m.direction === "out" ? ` · ${m.kind}${m.status ? ` · ${m.status}` : ""}` : ""}
+                    {m.direction === "out"
+                      ? ` · ${m.template ? `template ${m.template.name}` : m.kind}${m.status ? ` · ${m.status}` : ""}`
+                      : ""}
                   </div>
+                  {m.direction === "out" && (m.kind === "buttons" || m.kind === "list") ? (
+                    <div className={`choices ${m.kind}`} role="group" aria-label="Replies">
+                      {(
+                        (m.kind === "buttons" ? m.buttons : m.rows) as
+                          Array<{ id: string; title: string; description?: string }> | undefined
+                      )?.map((c) => (
+                        <button
+                          type="button"
+                          key={c.id}
+                          className="choice"
+                          onClick={() => void send({ replyId: c.id, title: c.title })}
+                        >
+                          <span>{c.title}</span>
+                          {c.description ? <small className="muted">{c.description}</small> : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ))}
               <div ref={end} />

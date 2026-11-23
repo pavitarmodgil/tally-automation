@@ -393,11 +393,40 @@ a.stat:hover .stat-go {
   color: var(--ink-3);
   margin-top: 2px;
 }
+/* Reply buttons and list rows, like WhatsApp's: full-width, accent text, hairline above. */
 .bubble .choices {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1);
-  margin-top: var(--s2);
+  flex-direction: column;
+  margin: var(--s2) calc(-1 * var(--s3)) calc(-1 * var(--s2));
+  white-space: normal;
+}
+.bubble .choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bubble .choices.list .choice {
+  align-items: flex-start;
+  text-align: left;
+}
+.bubble .choice small {
+  font-weight: 400;
+}
+.bubble .choice:hover {
+  background: var(--accent-soft);
+}
+.bubble .choice:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 @media print {
   .a-topbar,

@@ -90,6 +90,32 @@ export const TEMPLATE_PARAMS: Record<TemplateKey, readonly string[]> = {
   staff_alert: ["message"],
 };
 
+/**
+ * The template bodies to submit to Meta (Utility category), with {{n}} in TEMPLATE_PARAMS
+ * order. docs/WHATSAPP.md lists the same texts; the simulator renders sends with them.
+ */
+export const TEMPLATE_BODIES: Record<TemplateKey, string> = {
+  order_received:
+    "Thanks {{1}}! We got your order {{2}} ({{3}}). We'll message you when it's approved.",
+  order_approved: "Your order {{1}} is approved. Invoice {{2}}, total {{3}}.",
+  order_changed: "Your order {{1}} is approved with changes: {{2}}. New total {{3}}.",
+  order_rejected:
+    "Sorry, we couldn't accept order {{1}}: {{2}}. Please call us if you have questions.",
+  invoice_ready: "Your invoice {{1}} ({{2}}) is ready.",
+  payment_reminder:
+    "Hi {{1}}, a gentle reminder: {{2}} is overdue (total outstanding {{3}}). Pay here: {{4}}",
+  payment_received: "We received {{1}} (receipt {{2}}). Thank you! Balance: {{3}}.",
+  staff_alert: "{{1}}",
+};
+
+/** Fill a template body's {{n}} placeholders (1-based) with its parameters. */
+export function renderTemplateBody(key: TemplateKey, params: readonly string[]): string {
+  return TEMPLATE_BODIES[key].replace(
+    /\{\{(\d+)\}\}/g,
+    (_m, n: string) => params[Number(n) - 1] ?? "",
+  );
+}
+
 export const MENU_ROWS = [
   { id: "menu:order", title: "New order", description: "Get your order form" },
   { id: "menu:repeat", title: "Repeat last order", description: "Same items, today's prices" },

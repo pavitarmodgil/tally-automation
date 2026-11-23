@@ -73,7 +73,7 @@ Create these in WhatsApp Manager → Message templates. Keep the parameter **ord
 | `payment_received` | We received {{1}} (receipt {{2}}). Thank you! Balance: {{3}}. | amount, receipt number, balance |
 | `staff_alert` | {{1}} | message |
 
-Utility templates must be transactional. Don't add promotions to them, or Meta may recategorise them as Marketing, which is priced differently. The list matches `TEMPLATE_PARAMS` in `apps/api/src/services/messages.ts`.
+Utility templates must be transactional. Don't add promotions to them, or Meta may recategorise them as Marketing, which is priced differently. The bodies and parameters are `TEMPLATE_BODIES` and `TEMPLATE_PARAMS` in `apps/api/src/services/messages.ts` (a test keeps them consistent). The admin simulator renders template sends with these bodies.
 
 ### Payment reminders
 
