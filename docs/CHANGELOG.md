@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- Export all data: a ZIP of CSVs from Settings, owner only; docs/BACKUPS.md with mongodump, Atlas notes and a restore drill (V-2.4).
 - Web tests for every data-changing button on Catalog, Users, Sync, Settings, order detail, customers and the customer's order page, plus the router and API client (21 → 40) (V-2.1).
 - Tally-offline alert on WhatsApp: once per outage during business hours, then 'connected again'; Accounting sync shows when a newer bridge is available (V-2.3).
 - Daily owner summary on WhatsApp (Settings → Alerts, off by default) (V-2.2).
@@ -43,6 +44,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 - v1 rebuild, M2 API (2026-11-20): MongoDB collections and indexes, settings, staff auth (scrypt, opaque sessions, lockout), role permissions on every route, CSRF guard, customer order links and sessions, server-side quotes with 409 on price change, idempotent orders, approval with gapless per-FY invoice numbers in a transaction, edits, reject/cancel, fulfilment, invoice HTML/PDF, slip, picking summary, statement, receipts and "I've paid", adjustments, balances and ageing, CSV import/export, registrations, users, audit log, dashboard.
 
 ### Fixed
+- The daily-summary test no longer races the new-order alert.
 - Settings checkboxes keep their size when the label wraps on phones.
 - Adding a GSTIN to an unregistered customer through the import makes them a regular (GST-registered) party.
 - Shop price lines wrap beside the quantity stepper instead of running under it on phones.

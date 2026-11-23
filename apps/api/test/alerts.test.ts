@@ -32,12 +32,17 @@ describe("owner alerts on WhatsApp (V-2.2, V-2.3)", () => {
       lines: [{ itemId: s.items.kulfi._id, qty: 4 }],
       source: "web",
     });
+    // The new-order alert goes out in the background; let it finish before the summary tests.
+    await t.ctx.events.idle();
   });
   after(() => t.close());
 
   const notes = (event: string) =>
     t.ctx.col.notifications.find({ event }).sort({ createdAt: 1 }).toArray();
-  const lastToStaff = () => JSON.stringify(t.ctx.simulator!.conversation(STAFF).at(-1));
+  const summaryToStaff = () =>
+    JSON.stringify(
+      t.ctx.simulator!.conversation(STAFF).find((m) => JSON.stringify(m).includes("Daily summary")),
+    );
 
   it("daily summary: once a day at the chosen time, one line for the template", async () => {
     assert.equal(await runDailySummary(t.ctx), false, "11:00 is before 20:00");
@@ -57,8 +62,8 @@ describe("owner alerts on WhatsApp (V-2.2, V-2.3)", () => {
     assert.equal(n?.mode, "template", "outside the 24-hour window");
     assert.match(n?.summary ?? "", /^Daily summary, 10 Mar[\s\S]*\nOverdue: ₹500\.00/);
     // Meta rejects template parameters with line breaks.
-    assert.match(lastToStaff(), /Orders today: 1 · ₹105\.00 · Waiting for review: 1/);
-    assert.doesNotMatch(lastToStaff(), /\\n/);
+    assert.match(summaryToStaff(), /Orders today: 1 · ₹105\.00 · Waiting for review: 1/);
+    assert.doesNotMatch(summaryToStaff(), /\\n/);
 
     clock.set("2026-03-11T14:31:00Z"); // next day, 20:01 IST
     assert.equal(await runDailySummary(t.ctx), true);

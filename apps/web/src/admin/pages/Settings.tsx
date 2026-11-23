@@ -98,6 +98,11 @@ export function SettingsPage() {
             Setup checklist
           </Link>
         ) : null}
+        {can("data.export") ? (
+          <a className="btn" href="/api/admin/export/all.zip" download>
+            Export all data (.zip)
+          </a>
+        ) : null}
       </PageHeader>
       <Loaded state={state}>{(d) => <SettingsForms data={d} reload={state.reload} />}</Loaded>
     </>

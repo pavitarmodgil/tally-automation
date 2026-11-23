@@ -131,7 +131,7 @@ Internet ──► named tunnel (fixed hostname) ──► app :4000 on the Tall
 
 - [ ] `NODE_ENV=production`, `https://` `PUBLIC_BASE_URL`, a new random `APP_SECRET`, the right `TRUST_PROXY_HOPS`.
 - [ ] Atlas: a dedicated database user with least privilege; network access limited to the host's egress IPs where the host offers static IPs; password rotated (`docs/OWNER_CHECKLIST.md` §1).
-- [ ] Backups: Atlas backups or a scheduled `mongodump` 🔒 (may cost).
+- [ ] Backups: Atlas backups or a scheduled `mongodump`, and one restore drill ([Backups](BACKUPS.md)) 🔒 (may cost).
 - [ ] Uptime check on `/ready`.
 - [ ] Log retention on the host (logs are JSON on stdout, PII masked).
 - [ ] Bridge installed as a service; the Accounting sync page shows "Tally connected".

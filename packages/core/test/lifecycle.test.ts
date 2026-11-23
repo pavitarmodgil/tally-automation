@@ -127,6 +127,7 @@ describe("permission matrix", () => {
     ["settings.manage", ["owner"]],
     ["audit.view", ["owner"]],
     ["bridge.manage", ["owner"]],
+    ["data.export", ["owner"]],
     ["settings.view", ["owner", "manager"]],
     ["orders.discount", ["owner", "manager"]],
     ["adjustments.manage", ["owner", "manager"]],

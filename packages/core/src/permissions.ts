@@ -43,6 +43,8 @@ export const PERMISSIONS = [
   "users.manage",
   "audit.view",
   "simulator.use",
+  /** Owner only: download everything as a ZIP of CSVs (V-2.4). */
+  "data.export",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

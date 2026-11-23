@@ -8,6 +8,7 @@ import { allReceivables } from "../../services/receipts.ts";
 import { getSettings, updateSettings } from "../../services/settings.ts";
 import { createUser, publicUser, setPassword, updateUser } from "../../services/users.ts";
 import { completeSetup, sendWhatsappTest, setupChecklist } from "../../services/setup.ts";
+import { exportAll } from "../../services/export.ts";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -88,6 +89,14 @@ export function systemRoutes(ctx: AppContext, router: Router, registry: RouteInf
             }
           : null,
     });
+  });
+
+  r.get("/export/all.zip", "data.export", async (req, res) => {
+    const { filename, data } = await exportAll(ctx, req.actor!);
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send(data);
   });
 
   r.get("/setup", "settings.manage", async (_req, res) => {

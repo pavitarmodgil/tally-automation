@@ -88,7 +88,7 @@ TypeScript on Node 24, run directly through type stripping (no server build). It
 | `apps/bridge` | Tally Bridge agent (no third-party dependencies) |
 | `tools` | demo, seed, create-user, migrate-legacy, perf, lighthouse, package-bridge |
 
-More: [Architecture](docs/ARCHITECTURE.md) · [Decisions (ADRs)](docs/adr/README.md) · [Tally integration](docs/ACCOUNTING_INTEGRATION.md) · [Invoicing & GST](docs/INVOICING_AND_GST.md) · [WhatsApp](docs/WHATSAPP.md) · [Security](docs/SECURITY.md)
+More: [Architecture](docs/ARCHITECTURE.md) · [Decisions (ADRs)](docs/adr/README.md) · [Tally integration](docs/ACCOUNTING_INTEGRATION.md) · [Invoicing & GST](docs/INVOICING_AND_GST.md) · [WhatsApp](docs/WHATSAPP.md) · [Security](docs/SECURITY.md) · [Backups](docs/BACKUPS.md)
 
 ## Development
 
