@@ -3,7 +3,7 @@
  * layout pieces shared by the admin pages.
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { formatINR } from "@tally/core";
+import { formatINR, stateName } from "@tally/core";
 import { Button, EmptyState, Skeleton } from "../components/ui.tsx";
 import { ApiError, get } from "../lib/api.ts";
 
@@ -129,6 +129,13 @@ export function errorText(e: unknown): string {
       : e.message;
   }
   return String(e);
+}
+
+/** "27" → "27 · Maharashtra" (GST state code with its name). */
+export function stateLabel(code: string | undefined | null): string {
+  if (!code) return "—";
+  const name = stateName(code);
+  return name ? `${code} · ${name}` : code;
 }
 
 export function todayIst(): string {

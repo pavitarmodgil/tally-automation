@@ -12,7 +12,16 @@ import {
 } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
 import { Link } from "../../lib/router.tsx";
-import { Loaded, PageHeader, errorText, fmtDate, rupees, useAdmin, useLoad } from "../lib.tsx";
+import {
+  Loaded,
+  PageHeader,
+  errorText,
+  fmtDate,
+  rupees,
+  stateLabel,
+  useAdmin,
+  useLoad,
+} from "../lib.tsx";
 import { statusTone, syncTone, type OrderSummary } from "./Orders.tsx";
 
 interface PricedLine {
@@ -502,7 +511,7 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
               <dt>GSTIN</dt>
               <dd className="mono">{o.customer.gstin ?? "Unregistered"}</dd>
               <dt>State</dt>
-              <dd>{o.customer.stateCode}</dd>
+              <dd>{stateLabel(o.customer.stateCode)}</dd>
               {customer.data ? (
                 <>
                   <dt>Balance</dt>

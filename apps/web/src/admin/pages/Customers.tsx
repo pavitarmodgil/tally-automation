@@ -4,7 +4,16 @@ import { GST_STATES, parseRupees, toDecimalString } from "@tally/core";
 import { Button, Field, Sheet, StatusChip, useToast } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
 import { Link, useRouter } from "../../lib/router.tsx";
-import { Loaded, PageHeader, errorText, fmtDateTime, rupees, useAdmin, useLoad } from "../lib.tsx";
+import {
+  Loaded,
+  PageHeader,
+  errorText,
+  fmtDateTime,
+  rupees,
+  stateLabel,
+  useAdmin,
+  useLoad,
+} from "../lib.tsx";
 import { statusTone, type OrderSummary } from "./Orders.tsx";
 
 export interface CustomerFull {
@@ -122,7 +131,13 @@ export function CustomersPage() {
                         </td>
                         <td className="mono small">{c.tallyLedgerName}</td>
                         <td className="small">{c.phones.join(", ")}</td>
-                        <td className="small mono">{c.gstin ?? `Unregistered · ${c.stateCode}`}</td>
+                        <td className="small">
+                          {c.gstin ? (
+                            <span className="mono">{c.gstin}</span>
+                          ) : (
+                            `Unregistered · ${stateLabel(c.stateCode)}`
+                          )}
+                        </td>
                         <td className="small">{c.creditDays} days</td>
                       </tr>
                     ))}
@@ -579,7 +594,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 <dt>GSTIN</dt>
                 <dd className="mono">{d.customer.gstin ?? "Unregistered"}</dd>
                 <dt>State</dt>
-                <dd>{d.customer.stateCode}</dd>
+                <dd>{stateLabel(d.customer.stateCode)}</dd>
                 <dt>Credit</dt>
                 <dd>
                   {d.customer.creditDays} days
