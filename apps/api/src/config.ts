@@ -58,6 +58,8 @@ const EnvSchema = z
     TWILIO_AUTH_TOKEN: z.string().optional(),
     TWILIO_WHATSAPP_FROM: z.string().optional(),
     WEB_DIST_DIR: z.string().optional(),
+    /** Save one redacted fixture per kind of real webhook payload here (docs/WHATSAPP.md). */
+    WHATSAPP_RECORD_DIR: z.string().optional(),
     SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(0).default(30_000),
   })
   .superRefine((env, ctx) => {

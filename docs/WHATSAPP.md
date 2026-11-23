@@ -92,6 +92,21 @@ Every bot message is in `TEXTS` in `apps/api/src/services/messages.ts`, in plain
 
 `npm run demo` uses the **simulator** (`WHATSAPP_PROVIDER=simulator`). It produces Meta-shaped, correctly signed webhook payloads, so the same code path runs. Use Admin → WhatsApp simulator: pick a customer phone (or "new number") and type. The simulator is refused when `NODE_ENV=production`.
 
+## Recording real payloads as test fixtures
+
+The parser is tested against Meta-shaped payloads produced by the simulator (`packages/whatsapp/test/fixtures/meta-simulated/`). During the pilot on Meta's test number, capture **real** payloads too:
+
+1. Start the app with `WHATSAPP_RECORD_DIR=packages/whatsapp/test/fixtures/meta-recorded` (or `node apps/api/src/main.ts --record packages/whatsapp/test/fixtures/meta-recorded`).
+2. From a test phone: send a text, tap a menu list item, tap a button (for example "Place order" on a repeat order), and send a voice note and a photo. Let the app's replies be delivered and read.
+3. Stop the app. The folder now holds one file per kind (`text.json`, `interactive-list_reply.json`, `interactive-button_reply.json`, `audio.json`, `image.json`, `status-delivered.json`, `status-read.json`…).
+
+Only signed, verified requests are recorded, and existing files are never overwritten. Each file is redacted before it is written:
+- phone numbers are replaced consistently (`from` still matches the contact);
+- names, message text, captions, file details, and message, media and account ids are replaced;
+- our own button and list ids and titles, error codes and timestamps are kept.
+
+Read the files once before committing them. `packages/whatsapp/test/record.test.ts` then checks that every recorded payload parses to the kind its file name says. Anything that differs from the simulator's shapes shows up as a failing test to fix.
+
 ## Twilio
 
 The legacy app used Twilio's WhatsApp sandbox. A Twilio fallback adapter was planned as an optional extra and is **not built in v1**. `WHATSAPP_PROVIDER=twilio` logs a warning and behaves like `disabled`: messages are recorded as not sent.

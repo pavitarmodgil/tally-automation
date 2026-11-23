@@ -7,6 +7,10 @@ import { createLogger } from "./logger.ts";
 import { startServer } from "./server.ts";
 
 const envFile = loadEnvFile();
+// `--record <dir>`: keep redacted webhook payloads as test fixtures (docs/WHATSAPP.md).
+const recordAt = process.argv.indexOf("--record");
+if (recordAt > 0 && process.argv[recordAt + 1])
+  process.env.WHATSAPP_RECORD_DIR = process.argv[recordAt + 1];
 let config;
 try {
   config = parseConfig(process.env);

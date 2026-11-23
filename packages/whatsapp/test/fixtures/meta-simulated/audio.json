@@ -1,0 +1,41 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "0000000000001",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "15550000000",
+              "phone_number_id": "redacted-id-2"
+            },
+            "contacts": [
+              {
+                "wa_id": "919000010000",
+                "profile": {
+                  "name": "redacted"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "from": "919000010000",
+                "id": "wamid.REDACTED.3",
+                "timestamp": "919000010001",
+                "type": "audio",
+                "audio": {
+                  "id": "redacted-id-4",
+                  "mime_type": "audio/ogg; codecs=opus",
+                  "voice": true
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1.1: `WHATSAPP_RECORD_DIR` / `--record <dir>` saves one redacted real webhook payload per kind as a parser test fixture (2026-11-23).
 - v1.1: Tally verification kit `npm run tally:verify` (tools/tally-verify): posts both sign conventions to a test company, reads back Day Book and Trial Balance, prints which convention is correct; read-only `--inspect` for existing vouchers (2026-11-23). Not yet run against a real Tally.
 - v1.1: CI job `docker` builds the production image and checks `/health`, `/ready`, the SPA, non-root, `create-user` and the HEALTHCHECK inside the container (2026-11-23).
 - v1.1: end-to-end test of the whole loop (WhatsApp webhook → order → approval → bridge → Tally → receipt → balance), plus crash-after-accept, in `npm run check` (2026-11-23).

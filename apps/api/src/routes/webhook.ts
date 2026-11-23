@@ -11,6 +11,7 @@ import type { RouteInfo } from "../http/guard.ts";
 import { maskPhone } from "@tally/core";
 import { handleInbound } from "../services/conversation.ts";
 import { applyStatus } from "../services/notify.ts";
+import { recordWebhookFixture } from "../services/webhook-recorder.ts";
 
 function toWebhookRequest(req: Request): WebhookRequest {
   const headers: Record<string, string | undefined> = {};
@@ -77,6 +78,8 @@ export function webhookRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
     }
     const events = ctx.whatsapp.parseInbound(wr);
     res.status(200).json({ ok: true });
+    if (ctx.config.WHATSAPP_RECORD_DIR)
+      recordWebhookFixture(ctx, ctx.config.WHATSAPP_RECORD_DIR, wr.rawBody);
     ctx.events.track(processEvents(ctx, events));
   });
   return router;

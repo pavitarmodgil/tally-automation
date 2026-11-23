@@ -54,6 +54,7 @@ Validated at start. The process exits listing every problem. In development they
 | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | with `meta` | — | `docs/WHATSAPP.md`. Token and app secret are **secrets**. |
 | `DEMO_MODE` | no | `false` | Refused in production |
 | `WEB_DIST_DIR` | no | `apps/web/dist` | Built web app to serve |
+| `WHATSAPP_RECORD_DIR` | no | — | Pilot only: keep one redacted copy of each kind of real webhook payload as a test fixture (`docs/WHATSAPP.md`); also `--record <dir>` |
 | `SCHEDULER_INTERVAL_MS` | no | `30000` | Background jobs (lease expiry, reminders, direct sync); `0` turns them off |
 
 The bridge has its own four variables (`BRIDGE_API_URL`, `BRIDGE_KEY`, `TALLY_URL`, `BRIDGE_POLL_MS`) in `.env` on the Tally PC (`docs/ACCOUNTING_INTEGRATION.md`).
