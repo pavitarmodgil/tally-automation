@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, PackageOpen, Search } from "lucide-react";
+import { AlertTriangle, PackageOpen, RotateCcw, Search } from "lucide-react";
 import { bpToPercent, formatINR } from "@tally/core";
 import {
   Button,
@@ -31,10 +31,12 @@ function ItemRow({
   item,
   qty,
   onQty,
+  usual = false,
 }: {
   item: CatalogItem;
   qty: number;
   onQty: (n: number) => void;
+  usual?: boolean;
 }) {
   const price = priceText(item);
   const meta = [
@@ -47,7 +49,10 @@ function ItemRow({
   return (
     <li className={`item-row${item.outOfStock ? " oos" : ""}`}>
       <div className="grow">
-        <div className="item-name">{item.displayName}</div>
+        <div className="item-name">
+          {item.displayName}
+          {usual ? <span className="usual-tag">{t("usualTag")}</span> : null}
+        </div>
         {meta.length ? <div className="muted small">{meta.join(" · ")}</div> : null}
         {price ? (
           <div className="item-price">
@@ -80,6 +85,8 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const cart = useCart(me.customer.id);
+  const [last, setLast] = useState<CustomerOrder | null>(null);
+  const toast = useToast();
   const { quote, accept, loading, fresh } = useQuote(cart.lines);
 
   const load = () =>
@@ -93,6 +100,11 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
       );
   useEffect(() => {
     void load();
+    get<{ orders: CustomerOrder[] }>("/api/c/orders")
+      .then((r) =>
+        setLast(r.orders.find((o) => o.status === "approved" || o.status === "placed") ?? null),
+      )
+      .catch(() => setLast(null));
     const draft = store.get<CartLine[]>(DRAFT_KEY);
     if (draft?.length) {
       cart.replace(draft);
@@ -109,12 +121,16 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
         (!cat || i.categoryId === cat) && (!needle || i.displayName.toLowerCase().includes(needle)),
     );
   }, [catalog, q, cat]);
+  const usualIds = useMemo(() => new Set(catalog?.usualItemIds ?? []), [catalog]);
   const usual =
     !q && !cat
       ? (catalog?.usualItemIds ?? [])
           .map((id) => items.get(id))
           .filter((i): i is CatalogItem => Boolean(i))
       : [];
+  // When "usual" is shown at the top, the main list leaves those items out (no duplicates);
+  // in a search or a category they stay in place with a small "usual" tag.
+  const listed = usual.length ? visible.filter((i) => !usualIds.has(i.id)) : visible;
 
   if (error) {
     return (
@@ -136,13 +152,32 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
 
   const count = cart.lines.length;
   const total = fresh && quote ? quote.totals.grandTotalPaise : estimateTotal(cart.lines, items);
-  const rows = (list: CatalogItem[]) => (
+  const rows = (list: CatalogItem[], tagUsual = false) => (
     <ul className="list items">
       {list.map((i) => (
-        <ItemRow key={i.id} item={i} qty={cart.qty[i.id] ?? 0} onQty={(n) => cart.set(i.id, n)} />
+        <ItemRow
+          key={i.id}
+          item={i}
+          qty={cart.qty[i.id] ?? 0}
+          onQty={(n) => cart.set(i.id, n)}
+          usual={tagUsual && usualIds.has(i.id)}
+        />
       ))}
     </ul>
   );
+  const min = me.business.minOrderValuePaise;
+  const short = min > 0 && total < min ? min - total : 0;
+  const repeat = async () => {
+    if (!last) return;
+    try {
+      const r = await post<{ lines: CartLine[] }>(`/api/c/orders/${last.id}/reorder`);
+      cart.replace(r.lines);
+      toast(t("reorderNote"));
+      navigate("/cart");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : String(e), "bad");
+    }
+  };
 
   return (
     <div className="stack shop">
@@ -190,6 +225,24 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
           ))}
         </div>
       ) : null}
+      {last && count === 0 && !q && !cat ? (
+        <section className="card repeat-card" aria-labelledby="repeat-h">
+          <div className="grow">
+            <h2 id="repeat-h" className="repeat-title">
+              {t("repeatTitle", { label: last.label })}
+            </h2>
+            <p className="muted small">
+              {t("repeatMeta", {
+                count: last.lines.length,
+                total: formatINR(last.totals.grandTotalPaise),
+              })}
+            </p>
+          </div>
+          <Button onClick={() => void repeat()}>
+            <RotateCcw size={18} aria-hidden="true" /> {t("repeatAction")}
+          </Button>
+        </section>
+      ) : null}
       {usual.length ? (
         <section aria-labelledby="usual-h">
           <h2 id="usual-h" className="section-title">
@@ -199,9 +252,11 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
         </section>
       ) : null}
       <section aria-label={t("allItems")}>
-        {usual.length ? <h2 className="section-title">{t("allItems")}</h2> : null}
-        {visible.length ? (
-          rows(visible)
+        {usual.length && listed.length ? (
+          <h2 className="section-title">{t("otherItems")}</h2>
+        ) : null}
+        {listed.length ? (
+          rows(listed, !usual.length)
         ) : (
           <EmptyState
             icon={<PackageOpen size={32} aria-hidden="true" />}
@@ -220,8 +275,32 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
               <Money paise={total} />
               {!fresh || loading ? <span className="muted small"> ({t("estimate")})</span> : null}
             </div>
+            {min > 0 ? (
+              <div className="min-progress">
+                <div
+                  className="bar"
+                  role="progressbar"
+                  aria-label={t("minReached")}
+                  aria-valuemin={0}
+                  aria-valuemax={min}
+                  aria-valuenow={Math.min(total, min)}
+                >
+                  <span style={{ width: `${Math.min(100, (total / min) * 100)}%` }} />
+                </div>
+                <div id="min-note" className={`small${short ? "" : " muted"}`}>
+                  {short
+                    ? t("addForMin", { more: formatINR(short), min: formatINR(min) })
+                    : t("minReached")}
+                </div>
+              </div>
+            ) : null}
           </div>
-          <Button variant="primary" onClick={() => navigate("/cart")}>
+          <Button
+            variant="primary"
+            disabled={short > 0}
+            aria-describedby={short ? "min-note" : undefined}
+            onClick={() => navigate("/cart")}
+          >
             {t("reviewOrder")}
           </Button>
         </div>

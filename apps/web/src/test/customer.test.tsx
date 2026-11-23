@@ -121,6 +121,70 @@ describe("shop → review → 409 'prices changed' → place → confirmation", 
     fireEvent.change(screen.getByLabelText("Search items"), { target: { value: "zzz" } });
     expect(screen.getByText('No items match "zzz".')).toBeTruthy();
   });
+
+  it("usual items appear once; minimum order shows progress; repeat last order fills the cart", async () => {
+    const calls = fakeApi({
+      "GET /api/c/me": () => ({
+        body: { ...ME, business: { ...ME.business, minOrderValuePaise: 10000 } },
+      }),
+      "GET /api/c/catalog": () => ({ body: CATALOG }),
+      "GET /api/c/orders": () => ({ body: { orders: [{ ...ORDER, status: "approved" }] } }),
+      "POST /api/c/quote": () => new Promise(() => {}),
+      "POST /api/c/orders/o1/reorder": () => ({ body: { lines: [{ itemId: "kulfi", qty: 4 }] } }),
+    });
+    go("/shop");
+    render(<App />);
+    await screen.findByRole("heading", { name: "Your usual items" });
+    // No duplicate row: the usual item is listed once, and the main list is "Other items".
+    expect(screen.getAllByText("Punjabi Kulfi 60 ml")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Other items" })).toBeTruthy();
+    // In a search the usual item stays in place, tagged.
+    fireEvent.change(screen.getByLabelText("Search items"), { target: { value: "punjabi" } });
+    expect(screen.getByText("usual")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search items"), { target: { value: "" } });
+    // Repeat card for the last order.
+    expect(
+      await screen.findByRole("heading", { name: `Repeat order ${ORDER.label}` }),
+    ).toBeTruthy();
+    // Below the minimum: progress, reason, and Review disabled.
+    fireEvent.click(screen.getByRole("button", { name: "Increase Punjabi Kulfi 60 ml" }));
+    expect(await screen.findByText("Add ₹47.50 more for the minimum order (₹100.00)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Review order" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("heading", { name: /^Repeat order/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Increase Punjabi Kulfi 60 ml" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Review order" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    expect(screen.getByText("Minimum order reached")).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/c/orders/o1/reorder")).toBe(false);
+  });
+
+  it("the repeat card pre-fills the cart from the last order", async () => {
+    const calls = fakeApi({
+      "GET /api/c/me": () => ({ body: ME }),
+      "GET /api/c/catalog": () => ({ body: CATALOG }),
+      "GET /api/c/orders": () => ({ body: { orders: [ORDER] } }),
+      "POST /api/c/quote": () => new Promise(() => {}),
+      "POST /api/c/orders/o1/reorder": () => ({ body: { lines: [{ itemId: "kulfi", qty: 4 }] } }),
+    });
+    go("/shop");
+    render(<App />);
+    const repeat = await screen.findByRole("button", { name: "Repeat" });
+    await act(async () => {
+      fireEvent.click(repeat);
+    });
+    expect(calls.some((c) => c.method === "POST" && c.path === "/api/c/orders/o1/reorder")).toBe(
+      true,
+    );
+    await waitFor(() => expect(window.location.pathname).toBe("/cart"));
+    const qty = (
+      await screen.findAllByRole("textbox", { name: "Quantity of Punjabi Kulfi 60 ml" })
+    )[0] as HTMLInputElement;
+    expect(qty.value).toBe("4");
+  });
 });
 
 describe("orders and account", () => {

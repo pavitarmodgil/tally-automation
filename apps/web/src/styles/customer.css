@@ -132,6 +132,40 @@
 .item-name {
   font-weight: 600;
 }
+.usual-tag {
+  margin-left: var(--s2);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink, var(--ink));
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.repeat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.repeat-title {
+  font-size: 1rem;
+  margin: 0;
+}
+.min-progress {
+  margin-top: var(--s1);
+}
+.min-progress .bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.min-progress .bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--t);
+}
 .item-price {
   margin-top: 2px;
 }
