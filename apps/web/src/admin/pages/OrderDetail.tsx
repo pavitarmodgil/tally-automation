@@ -22,6 +22,7 @@ import {
   useAdmin,
   useLoad,
 } from "../lib.tsx";
+import { ShortcutHelp, ShortcutsButton, useShortcuts, type Shortcut } from "../shortcuts.tsx";
 import { statusTone, syncTone, type OrderSummary } from "./Orders.tsx";
 
 interface PricedLine {
@@ -134,9 +135,30 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
   const showDiscount =
     lines.some((l) => l.discountBp > 0) || (Boolean(edit) && can("orders.discount"));
 
+  const approve = () =>
+    void act("Approved. Invoice allocated.", () => post(`/api/admin/orders/${o.id}/approve`));
+  const shortcuts: Shortcut[] = [
+    {
+      key: "a",
+      label: "Approve this order",
+      run: () => !busy && !edit && approve(),
+      enabled: placed && can("orders.approve"),
+    },
+    {
+      key: "r",
+      label: "Reject this order",
+      run: () => setDialog("reject"),
+      enabled: placed && can("orders.reject"),
+    },
+    { key: "u", label: "Back to the orders list", run: () => history.back() },
+  ];
+  const { helpOpen, setHelpOpen } = useShortcuts(shortcuts);
+
   return (
     <>
+      <ShortcutHelp shortcuts={shortcuts} open={helpOpen} onClose={() => setHelpOpen(false)} />
       <PageHeader title={`Order ${o.label}`}>
+        <ShortcutsButton onClick={() => setHelpOpen(true)} />
         <StatusChip tone={statusTone(o.status)}>{o.statusLabel}</StatusChip>
         {o.sync && syncState !== "not_applicable" ? (
           <StatusChip tone={syncTone(syncState!)}>{o.sync.label}</StatusChip>
@@ -364,17 +386,19 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                 <Button
                   variant="primary"
                   disabled={busy || Boolean(edit)}
-                  onClick={() =>
-                    void act("Approved. Invoice allocated.", () =>
-                      post(`/api/admin/orders/${o.id}/approve`),
-                    )
-                  }
+                  onClick={approve}
+                  aria-keyshortcuts="a"
                 >
                   Approve
                 </Button>
               ) : null}
               {placed && can("orders.reject") ? (
-                <Button variant="danger" disabled={busy} onClick={() => setDialog("reject")}>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() => setDialog("reject")}
+                  aria-keyshortcuts="r"
+                >
                   Reject
                 </Button>
               ) : null}

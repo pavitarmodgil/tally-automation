@@ -444,6 +444,32 @@ a.stat:hover .stat-go {
 .bad-text {
   color: var(--bad-ink);
 }
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  font:
+    600 0.8125rem/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  text-align: center;
+}
+.shortcuts {
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  margin-bottom: var(--s3);
+}
+.contents {
+  display: contents;
+}
+table.data tbody tr.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 .nowrap {
   white-space: nowrap;
 }

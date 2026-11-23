@@ -208,6 +208,69 @@ describe("admin order detail", () => {
       reason: "Duplicate order",
     });
   });
+
+  it("keyboard: ? lists the shortcuts, r opens reject, a approves; ignored while typing", async () => {
+    const calls = fakeApi({
+      "GET /api/admin/me": () => ({ body: ME }),
+      "GET /api/admin/orders/o1": () => ({
+        body: { order: ORDER, timeline: [], masterIssues: null },
+      }),
+      "GET /api/admin/customers/c1": () => ({
+        body: {
+          customer: {
+            id: "c1",
+            phones: [],
+            creditHold: false,
+            creditDays: 15,
+            tallyLedgerName: "Sunrise Bakery",
+          },
+          receivables: { balancePaise: 0, overduePaise: 0 },
+          creditHoldSuggestion: { suggest: false, reasons: [] },
+        },
+      }),
+      "POST /api/admin/orders/o1/approve": () => ({
+        body: { order: { ...ORDER, status: "approved", invoiceNumber: "TA/25-26/0001" } },
+      }),
+    });
+    go("/admin/orders/o1");
+    render(
+      <RouterProvider>
+        <AdminApp />
+      </RouterProvider>,
+    );
+    await screen.findByRole("button", { name: "Approve" });
+    // The listener is attached in an effect; press until it is (immediate in practice).
+    const help = await waitFor(() => {
+      fireEvent.keyDown(document.body, { key: "?" });
+      return screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    });
+    expect(within(help).getByText("Approve this order")).toBeTruthy();
+    expect(within(help).getByText("Reject this order")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull(),
+    );
+    // Typing "a" in the internal note does not approve.
+    const note = screen.getByLabelText("Internal note (staff only)");
+    fireEvent.keyDown(note, { key: "a" });
+    expect(calls.some((c) => c.path === "/api/admin/orders/o1/approve")).toBe(false);
+    fireEvent.keyDown(document.body, { key: "r" });
+    const reject = await screen.findByRole("dialog", { name: "Reject #1042" });
+    // Shortcuts are off while a dialog is open.
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(calls.some((c) => c.path === "/api/admin/orders/o1/approve")).toBe(false);
+    expect(reject).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: "a" });
+    });
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === "POST" && c.path === "/api/admin/orders/o1/approve"),
+      ).toBe(true),
+    );
+  });
 });
 
 describe("admin collections", () => {

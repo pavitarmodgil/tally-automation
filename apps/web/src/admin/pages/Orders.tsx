@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, StatusChip, useToast, type Tone } from "../../components/ui.tsx";
 import { get, post } from "../../lib/api.ts";
 import { Link, useRouter } from "../../lib/router.tsx";
+import { ShortcutHelp, ShortcutsButton, useShortcuts, type Shortcut } from "../shortcuts.tsx";
 import { PageHeader, errorText, fmtDateTime, rupees, useAdmin } from "../lib.tsx";
 
 export interface OrderSummary {
@@ -60,6 +61,37 @@ export function OrdersPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [active, setActive] = useState(-1);
+  const canSelect = tab === "review" && can("orders.approve");
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(selected);
+    if (on) next.add(id);
+    else next.delete(id);
+    setSelected(next);
+  };
+  const move = (by: number) => {
+    if (!orders?.length) return;
+    const i = Math.min(orders.length - 1, Math.max(0, active + by));
+    setActive(i);
+    document.getElementById(`order-row-${orders[i]!.id}`)?.scrollIntoView?.({ block: "nearest" });
+  };
+  const current = orders && active >= 0 ? orders[active] : undefined;
+  const shortcuts: Shortcut[] = [
+    { key: "j", label: "Next order", run: () => move(1) },
+    { key: "k", label: "Previous order", run: () => move(-1) },
+    {
+      key: "Enter",
+      label: "Open the highlighted order",
+      run: () => current && navigate(`/admin/orders/${current.id}`),
+    },
+    {
+      key: "x",
+      label: "Select the highlighted order for bulk approve",
+      run: () => current && toggle(current.id, !selected.has(current.id)),
+      enabled: canSelect,
+    },
+  ];
+  const { helpOpen, setHelpOpen } = useShortcuts(shortcuts);
 
   const query = (c?: string | null) => {
     const p = new URLSearchParams({ tab, limit: "50" });
@@ -83,6 +115,7 @@ export function OrdersPage() {
   };
   useEffect(() => {
     setSelected(new Set());
+    setActive(-1);
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
@@ -109,6 +142,7 @@ export function OrdersPage() {
             New order
           </Link>
         ) : null}
+        <ShortcutsButton onClick={() => setHelpOpen(true)} />
       </PageHeader>
       <div className="tabs" role="tablist" aria-label="Order views">
         {TABS.map(([key, label]) => (
@@ -191,20 +225,20 @@ export function OrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
+              {orders.map((o, i) => (
+                <tr
+                  key={o.id}
+                  id={`order-row-${o.id}`}
+                  className={i === active ? "is-active" : undefined}
+                  aria-current={i === active ? "true" : undefined}
+                >
                   {tab === "review" && can("orders.approve") ? (
                     <td>
                       <input
                         type="checkbox"
                         aria-label={`Select ${o.label}`}
                         checked={selected.has(o.id)}
-                        onChange={(e) => {
-                          const next = new Set(selected);
-                          if (e.target.checked) next.add(o.id);
-                          else next.delete(o.id);
-                          setSelected(next);
-                        }}
+                        onChange={(e) => toggle(o.id, e.target.checked)}
                       />
                     </td>
                   ) : null}
@@ -240,6 +274,7 @@ export function OrdersPage() {
           <Button onClick={() => void load(true)}>Load more</Button>
         </div>
       ) : null}
+      <ShortcutHelp shortcuts={shortcuts} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   );
 }
