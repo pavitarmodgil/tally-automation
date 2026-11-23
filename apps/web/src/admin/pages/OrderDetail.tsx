@@ -81,7 +81,13 @@ interface Detail {
 }
 
 interface CustomerInfo {
-  customer: { id: string; phones: string[]; creditHold: boolean; creditDays: number };
+  customer: {
+    id: string;
+    phones: string[];
+    creditHold: boolean;
+    creditDays: number;
+    tallyLedgerName: string;
+  };
   salesmanName?: string;
   receivables: { balancePaise: number; overduePaise: number };
   creditHoldSuggestion: { suggest: boolean; reasons: string[] };
@@ -124,6 +130,9 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
   const syncState = o.sync?.state;
   const jobId = o.sync?.jobId;
   const lines = o.pricing.lines;
+  // The discount column only when there is a discount, or staff can set one while editing.
+  const showDiscount =
+    lines.some((l) => l.discountBp > 0) || (Boolean(edit) && can("orders.discount"));
 
   return (
     <>
@@ -182,14 +191,13 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
               ) : null}
             </div>
             <div className="table-wrap" style={{ border: 0 }}>
-              <table className="data">
+              <table className="data items-table">
                 <thead>
                   <tr>
                     <th>Item</th>
                     <th className="num">Qty</th>
                     <th className="num">Rate</th>
-                    <th className="num">Disc.</th>
-                    <th className="num">GST</th>
+                    {showDiscount ? <th className="num">Disc.</th> : null}
                     <th className="num">Amount</th>
                   </tr>
                 </thead>
@@ -198,7 +206,10 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                     <tr key={l.itemId}>
                       <td>
                         {l.displayName}
-                        <div className="muted small mono">{l.tallyName}</div>
+                        <div className="muted small item-sub">
+                          <span className="mono">{l.tallyName}</span> · GST{" "}
+                          {bpToPercent(l.gstRateBp)}%
+                        </div>
                       </td>
                       <td className="num">
                         {edit ? (
@@ -219,36 +230,37 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                         )}
                       </td>
                       <td className="num money">{formatINR(l.unitPricePaise)}</td>
-                      <td className="num">
-                        {edit && can("orders.discount") ? (
-                          <input
-                            className="input cell-input"
-                            aria-label={`Discount % for ${l.displayName}`}
-                            inputMode="decimal"
-                            defaultValue={bpToPercent(edit[l.itemId]?.discountBp ?? 0)}
-                            onBlur={(e) => {
-                              let bp: number;
-                              try {
-                                bp = parseRupees(e.target.value || "0");
-                              } catch {
-                                bp = 0;
-                              }
-                              setEdit({
-                                ...edit,
-                                [l.itemId]: {
-                                  qty: edit[l.itemId]?.qty ?? l.qty,
-                                  discountBp: Math.min(10_000, Math.max(0, bp)),
-                                },
-                              });
-                            }}
-                          />
-                        ) : l.discountBp ? (
-                          `${bpToPercent(l.discountBp)}%`
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="num">{bpToPercent(l.gstRateBp)}%</td>
+                      {showDiscount ? (
+                        <td className="num">
+                          {edit && can("orders.discount") ? (
+                            <input
+                              className="input cell-input"
+                              aria-label={`Discount % for ${l.displayName}`}
+                              inputMode="decimal"
+                              defaultValue={bpToPercent(edit[l.itemId]?.discountBp ?? 0)}
+                              onBlur={(e) => {
+                                let bp: number;
+                                try {
+                                  bp = parseRupees(e.target.value || "0");
+                                } catch {
+                                  bp = 0;
+                                }
+                                setEdit({
+                                  ...edit,
+                                  [l.itemId]: {
+                                    qty: edit[l.itemId]?.qty ?? l.qty,
+                                    discountBp: Math.min(10_000, Math.max(0, bp)),
+                                  },
+                                });
+                              }}
+                            />
+                          ) : l.discountBp ? (
+                            `${bpToPercent(l.discountBp)}%`
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      ) : null}
                       <td className="num money">{formatINR(l.totalPaise)}</td>
                     </tr>
                   ))}
@@ -344,7 +356,7 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
             <Timeline items={detail.timeline} />
           </section>
         </div>
-        <aside className="stack">
+        <aside className="stack sticky-col">
           <section className="card stack">
             <h2>Actions</h2>
             <div className="actions">
@@ -507,7 +519,10 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
                 <Link to={`/admin/customers/${o.customerId}`}>{o.customer.displayName}</Link>
               </dd>
               <dt>Tally ledger</dt>
-              <dd className="mono">{o.customer.tallyLedgerName}</dd>
+              {/* The live name: vouchers use it when they are built (ADR 0014). */}
+              <dd className="mono">
+                {customer.data?.customer.tallyLedgerName ?? o.customer.tallyLedgerName}
+              </dd>
               <dt>GSTIN</dt>
               <dd className="mono">{o.customer.gstin ?? "Unregistered"}</dd>
               <dt>State</dt>

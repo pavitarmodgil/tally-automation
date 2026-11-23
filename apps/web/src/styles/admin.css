@@ -190,6 +190,20 @@ table.data a {
 .grid-2 > * {
   min-width: 0;
 }
+@media (min-width: 901px) {
+  /* The order's actions stay in view while the items and timeline scroll. */
+  .sticky-col {
+    position: sticky;
+    top: var(--s4);
+  }
+}
+.items-table .item-sub {
+  overflow-wrap: anywhere;
+}
+.items-table td.money,
+.items-table td.num {
+  white-space: nowrap;
+}
 @media (max-width: 900px) {
   .grid-2 {
     grid-template-columns: 1fr;
@@ -415,4 +429,10 @@ a.stat:hover .stat-go {
   right: 4px;
   top: 50%;
   transform: translateY(-50%);
+}
+@media (max-width: 600px) {
+  table.data th,
+  table.data td {
+    padding: var(--s2);
+  }
 }

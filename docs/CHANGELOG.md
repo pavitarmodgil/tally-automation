@@ -13,6 +13,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 - M9 packaging (2026-11-20): multi-stage `Dockerfile` + `.dockerignore`, example `render.yaml`, `npm run package:bridge` (the Tally Bridge as plain JavaScript with no dependencies, tested end to end as its own process), `docs/OWNER_CHECKLIST.md`.
 
 ### Changed
+- v1.1: order items table fits at 1024 px and on phones (Amount always visible), actions panel stays in view; the order’s customer card shows the live Tally ledger name (2026-11-23).
 - v1.1: GST state codes shown with their names ("27 · Maharashtra") in the admin (2026-11-23).
 - v1.1: inbox tiles look and read as links, and "Today’s orders" opens today’s orders (2026-11-23).
 - v1.1: richer demo data: overdue customers (31–60, 60+), a Tally rejection to fix and retry, an unclear voucher, a pending "I've paid", a new number (2026-11-23).
