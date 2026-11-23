@@ -67,17 +67,22 @@ describe("packaged Tally Bridge (dist/tally-bridge)", () => {
     let output = "";
     child.stdout?.on("data", (b: Buffer) => (output += b.toString()));
     child.stderr?.on("data", (b: Buffer) => (output += b.toString()));
+    // The demo seed has one voucher that Tally rejects on purpose (Corner Kirana's mistyped
+    // ledger name); every other queued voucher must be posted exactly once.
+    const done = () => t.ctx.col.syncJobs.countDocuments({ state: { $in: ["synced", "failed"] } });
     const deadline = Date.now() + 20_000;
     while (Date.now() < deadline) {
-      if ((await t.ctx.col.syncJobs.countDocuments({ state: "synced" })) === queued) break;
+      if ((await done()) === queued) break;
       await new Promise((r) => setTimeout(r, 100));
     }
-    assert.equal(
-      await t.ctx.col.syncJobs.countDocuments({ state: "synced" }),
-      queued,
-      `bridge output:\n${output}`,
+    const states = (await t.ctx.col.syncJobs.find().toArray()).map(
+      (j) => `${j.docNumber} ${j.state} ${j.nextAttemptAt.toISOString()} ${j.hint ?? ""}`,
     );
-    assert.equal(tally.vouchers.length, queued, "one voucher per job, no duplicates");
+    assert.equal(await done(), queued, `bridge output:\n${output}\njobs:\n${states.join("\n")}`);
+    const failed = await t.ctx.col.syncJobs.find({ state: "failed" }).toArray();
+    assert.equal(failed.length, 1);
+    assert.match(failed[0]!.hint ?? "", /Corner Kirana Stores/);
+    assert.equal(tally.vouchers.length, queued - 1, "one voucher per job, no duplicates");
     const bridge = await t.ctx.col.bridge.findOne({ _id: "bridge" });
     assert.equal(bridge?.tallyReachable, true);
     assert.match(output, /Tally Bridge \d/);

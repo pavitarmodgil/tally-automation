@@ -5,12 +5,14 @@
 import { gstinCheckChar } from "@tally/core";
 import {
   approveOrder,
+  claimPayment,
   createCustomer,
   createItem,
   createPriceList,
   createUser,
   placeCustomerOrder,
   recordReceipt,
+  recordRegistration,
   setFulfilment,
   setListPrices,
   updateSettings,
@@ -325,7 +327,9 @@ export async function seedDemo(ctx: AppContext): Promise<DemoSeed> {
     corner: await createCustomer(ctx, system, {
       ...base,
       displayName: "Corner Kirana",
-      tallyLedgerName: "Corner Kirana",
+      // Deliberately mistyped: Tally has "Corner Kirana". The demo's failed sync shows the
+      // hint; fix the name on the customer and press Retry.
+      tallyLedgerName: "Corner Kirana Stores",
       phones: ["+919000000004"],
       stateCode: "27",
       salesmanId: users.ravi,
@@ -365,6 +369,24 @@ export async function seedDemo(ctx: AppContext): Promise<DemoSeed> {
   const history: Array<
     [string, number, Array<[string, number]>, "delivered" | "approved" | "placed"]
   > = [
+    [
+      "greenleaf",
+      80,
+      [
+        ["tub", 3],
+        ["nuggets", 6],
+      ],
+      "delivered",
+    ],
+    [
+      "gupta",
+      50,
+      [
+        ["cone", 60],
+        ["peas", 10],
+      ],
+      "delivered",
+    ],
     [
       "sunrise",
       9,
@@ -455,9 +477,76 @@ export async function seedDemo(ctx: AppContext): Promise<DemoSeed> {
     mode: "bank_transfer",
     reference: "NEFT DEMO77",
   });
+
+  // An unclear voucher: the bridge lost its answer and the automatic checks gave up.
+  const unclear = await placeCustomerOrder(days(1), customers.annapurna!, {
+    lines: [{ itemId: items.malai!._id, qty: 24 }],
+    source: "whatsapp",
+    contactPhone: customers.annapurna!.phones[0],
+  });
+  const approved = await approveOrder(days(1), desk, unclear.order._id);
+  if (approved.sync?.jobId) {
+    const hint =
+      "Automatic checks failed several times. Check Tally's Day Book for this voucher number, then choose Mark as synced or Re-send.";
+    await ctx.col.syncJobs.updateOne(
+      { _id: approved.sync.jobId },
+      {
+        $set: {
+          state: "unknown",
+          verifyBeforePost: true,
+          checkFailures: 5,
+          manualOnly: true,
+          hint,
+          attempts: 1,
+          updatedAt: ctx.clock.now(),
+        },
+        $push: {
+          log: {
+            at: ctx.clock.now(),
+            outcome: "check_failed",
+            summary:
+              "Sent to Tally, but no clear answer; Tally didn't answer the existence check 5 times.",
+          },
+        },
+      },
+    );
+    await ctx.col.orders.updateOne(
+      { _id: unclear.order._id },
+      { $set: { "sync.state": "unknown", "sync.hint": hint, "sync.updatedAt": ctx.clock.now() } },
+    );
+  }
+
+  // Corner Kirana (Tally ledger mistyped above): this voucher fails in Tally with a hint.
+  const corner = await placeCustomerOrder(ctx, customers.corner!, {
+    lines: [
+      { itemId: items.cone!._id, qty: 40 },
+      { itemId: items.tikki!._id, qty: 6 },
+    ],
+    source: "web",
+    contactPhone: customers.corner!.phones[0],
+  });
+  await approveOrder(ctx, desk, corner.order._id);
+
+  // A customer says they paid by UPI; staff confirm or reject it.
+  await claimPayment(days(1), customers.annapurna!, {
+    amountPaise: 120000,
+    utr: "DEMO240611223344",
+  });
+
+  // An unknown number wrote on WhatsApp.
+  await recordRegistration(
+    ctx,
+    "+919000000088",
+    "Shree Ganesh Dairy",
+    "Namaste, I run a dairy shop in Wakad. Can I order kulfi from you?",
+  );
+
   return {
     customers,
     items,
-    ledgerNames: Object.values(customers).map((c) => c.tallyLedgerName),
+    // Names as they are in (fake) Tally: Corner Kirana's ledger there is spelled correctly.
+    ledgerNames: Object.values(customers).map((c) =>
+      c.tallyLedgerName === "Corner Kirana Stores" ? "Corner Kirana" : c.tallyLedgerName,
+    ),
   };
 }

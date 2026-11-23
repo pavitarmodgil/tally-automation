@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** v1.1: V-1.1–V-1.15 (customer and staff polish, wizard, import from Tally), then V-2.1–V-2.8 (`docs/NEXT_PLAN.md`).
+**Next up:** v1.1: V-1.8 inbox links, V-1.10 state names, V-1.9 1024 px table, V-1.12 simulator, V-1.11 shortcuts, V-1.7/1.5 live updates, V-1.1–1.4 customer polish, V-1.6 Hindi, V-1.14 wizard, V-1.15 Tally import, then V-2.x.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -227,7 +227,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-1.10 | State code shown as "27 · Maharashtra" everywhere | MUST | Proposed |  |
 | V-1.11 | Keyboard shortcuts on orders (j/k/Enter/a/r/?) | MUST | Proposed |  |
 | V-1.12 | Simulator renders template bodies and buttons/lists as chips | MUST | Proposed |  |
-| V-1.13 | Richer demo seed (overdue, failed + unknown sync, pending I've paid, registration) | MUST | Proposed |  |
+| V-1.13 | Richer demo seed (overdue, failed + unknown sync, pending I've paid, registration) | MUST | Tested | Seed adds: overdue invoices 50 and 80 days old (Gupta 31–60, Green Leaf 60+; inbox overdue ₹6,036 / 2 customers before the bucket move), a real Tally rejection (Corner Kirana ledger mistyped "Corner Kirana Stores" → hint), an unknown manual-only voucher, a pending "I've paid" (₹1,200), a pending registration; invoice numbers stay in date order. Browser 2026-11-23: inbox tiles, sync page with both problems; fixed the ledger name in the customer form + Retry → synced. Tests updated (packaged bridge now expects the deliberate failure) |
 | V-1.14 | First-run setup wizard on an empty database | MUST | Proposed |  |
 | V-1.15 | Import catalog and customers from Tally with a diff | MUST | Proposed |  |
 | V-2.1 | Web test depth: every data-changing button | MUST | Proposed |  |

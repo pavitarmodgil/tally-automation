@@ -32,6 +32,13 @@ Node 24 required. The demo needs no accounts and no `.env`, and nothing leaves y
 
 Open http://localhost:4000/admin, go to **WhatsApp simulator**, send `hi` or `10 kulfi 2 fries`, place the order from the link, approve it, and watch the chip turn **In Tally**.
 
+The demo data also has the everyday problems:
+- two overdue customers;
+- a pending "I've paid" to confirm;
+- a new number to add;
+- a voucher Tally rejected. Corner Kirana's Tally ledger is mistyped: fix it on the customer, then press **Retry** on Accounting sync.
+- one voucher that needs checking by hand.
+
 ## What it does
 
 **Customers** (WhatsApp + phone web)
