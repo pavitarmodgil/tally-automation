@@ -577,3 +577,47 @@ table.data tbody tr.is-active {
     animation: none;
   }
 }
+
+/* First-run setup checklist (V-1.14) */
+.setup-steps {
+  display: grid;
+  gap: var(--s3);
+}
+.setup-steps > li + li {
+  border-top: 1px solid var(--line);
+}
+.setup-step {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+}
+.setup-step h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.setup-step p {
+  margin: 2px 0 0;
+}
+.setup-mark {
+  color: var(--ink-3);
+  flex: none;
+  margin-top: 1px;
+}
+.setup-step.done .setup-mark {
+  color: var(--good-ink);
+}
+.setup-wa .input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.setup-key {
+  gap: var(--s2);
+  margin: var(--s1) 0;
+}
+.setup-key code {
+  overflow-wrap: anywhere;
+}
+.setup-banner {
+  align-items: center;
+  margin-bottom: var(--s4);
+}

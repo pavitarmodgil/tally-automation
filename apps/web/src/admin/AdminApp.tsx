@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Cog,
   History,
+  ListChecks,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -34,6 +35,7 @@ import { CustomerDetailPage, CustomersPage } from "./pages/Customers.tsx";
 import { CatalogPage } from "./pages/Catalog.tsx";
 import { PriceListsPage } from "./pages/PriceLists.tsx";
 import { SyncPage } from "./pages/Sync.tsx";
+import { SetupClaimPage, SetupPage } from "./pages/Setup.tsx";
 import { TallyImportPage } from "./pages/TallyImport.tsx";
 import { SettingsPage } from "./pages/Settings.tsx";
 import { UsersPage } from "./pages/Users.tsx";
@@ -86,6 +88,13 @@ const NAV: NavItem[] = [
     icon: <MessageSquareText size={18} />,
     perm: "simulator.use",
     show: (me) => me.simulator,
+  },
+  {
+    to: "/admin/setup",
+    label: "Set up",
+    icon: <ListChecks size={18} />,
+    perm: "settings.manage",
+    show: (me) => !me.setupComplete,
   },
   { to: "/admin/settings", label: "Settings", icon: <Cog size={18} />, perm: "settings.view" },
   { to: "/admin/users", label: "Users", icon: <UserCog size={18} />, perm: "users.manage" },
@@ -235,12 +244,13 @@ function Layout({
 export default function AdminApp() {
   const { navigate } = useRouter();
   const [me, setMe] = useState<AdminMe | null>(null);
-  const [state, setState] = useState<"loading" | "login" | "ready">("loading");
+  const [state, setState] = useState<"loading" | "login" | "setup" | "ready">("loading");
   const load = useCallback(async () => {
     try {
-      const r = await get<AdminMe | { user: null }>("/api/admin/me");
+      const r = await get<AdminMe | { user: null; needsSetup?: boolean }>("/api/admin/me");
       if (r.user === null) {
-        setState("login");
+        // A fresh install: no accounts yet, so offer to create the owner.
+        setState("needsSetup" in r && r.needsSetup ? "setup" : "login");
         return;
       }
       setMe(r as AdminMe);
@@ -266,6 +276,18 @@ export default function AdminApp() {
         Loading…
       </p>
     );
+  if (state === "setup") {
+    return (
+      <ToastProvider>
+        <SetupClaimPage
+          onDone={() => {
+            navigate("/admin/setup", { replace: true });
+            void load();
+          }}
+        />
+      </ToastProvider>
+    );
+  }
   if (state === "login" || !me) {
     return (
       <ToastProvider>
@@ -291,6 +313,7 @@ export default function AdminApp() {
               { path: "/admin/picking", render: () => <PickingPage /> },
               { path: "/admin/sync", render: () => <SyncPage /> },
               { path: "/admin/import", render: () => <TallyImportPage /> },
+              { path: "/admin/setup", render: () => <SetupPage /> },
               { path: "/admin/settings", render: () => <SettingsPage /> },
               { path: "/admin/users", render: () => <UsersPage /> },
               { path: "/admin/audit", render: () => <AuditPage /> },

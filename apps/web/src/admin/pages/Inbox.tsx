@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronRight, PlugZap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, PlugZap, ListChecks } from "lucide-react";
 import { useLiveReload } from "../../lib/live.ts";
 import { Link } from "../../lib/router.tsx";
 import { Loaded, PageHeader, relative, rupees, todayIst, useAdmin, useLoad } from "../lib.tsx";
@@ -69,6 +69,7 @@ export function InboxPage() {
           </Link>
         ) : null}
       </PageHeader>
+      {can("settings.manage") && !me.setupComplete ? <SetupBanner /> : null}
       <Loaded state={state}>
         {(d) => {
           const max = Math.max(1, ...d.last7Days.map((x) => x.valuePaise));
@@ -180,5 +181,28 @@ export function InboxPage() {
         }}
       </Loaded>
     </>
+  );
+}
+
+/** Until the owner finishes the checklist: how far along it is, and a way back to it. */
+function SetupBanner() {
+  const setup = useLoad<{ doneCount: number; steps: unknown[]; completedAt: string | null }>(
+    "/api/admin/setup",
+  );
+  const s = setup.data;
+  if (!s || s.completedAt) return null;
+  return (
+    <div className="notice info setup-banner">
+      <ListChecks size={18} aria-hidden="true" />
+      <div className="grow">
+        <strong>Finish setting up</strong>{" "}
+        <span className="small">
+          {s.doneCount} of {s.steps.length} steps done.
+        </span>
+      </div>
+      <Link className="btn btn-sm" to="/admin/setup">
+        Continue
+      </Link>
+    </div>
   );
 }

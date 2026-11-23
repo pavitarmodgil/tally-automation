@@ -14,6 +14,7 @@ import { createSession, deleteSession, revokeSessions } from "../../services/ses
 import { changeOwnPassword, login, publicUser } from "../../services/users.ts";
 import { audit } from "../../services/audit.ts";
 import { getSettings } from "../../services/settings.ts";
+import { ClaimInput, claimOwner, needsOwner, setupComplete } from "../../services/setup.ts";
 
 export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[]): void {
   const secure = ctx.config.isProduction;
@@ -45,6 +46,29 @@ export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
     res.json({ user: publicUser(user), permissions: PERMISSIONS.filter((p) => can(user.role, p)) });
   });
 
+  // First-run setup (V-1.14): create the first owner with the code from the server log.
+  const claimLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res.status(429).json({
+        error: { code: "RATE_LIMITED", message: "Too many tries. Please wait a few minutes." },
+      });
+    },
+  });
+  registry.push({ method: "POST", path: "/api/admin/setup/claim", access: { kind: "public" } });
+  router.post("/setup/claim", claimLimiter, async (req, res) => {
+    const user = await claimOwner(ctx, ClaimInput.parse(req.body));
+    await deleteSession(ctx, readCookie(req, STAFF_COOKIE));
+    const { token } = await createSession(ctx, "staff", user._id, STAFF_POLICY);
+    setSessionCookie(res, STAFF_COOKIE, token, STAFF_POLICY.absoluteMs, secure);
+    res
+      .status(201)
+      .json({ user: publicUser(user), permissions: PERMISSIONS.filter((p) => can(user.role, p)) });
+  });
+
   const authed = staffSession(ctx, true);
 
   registry.push({ method: "POST", path: "/api/admin/logout", access: { kind: "staff-any" } });
@@ -59,7 +83,8 @@ export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
   router.get("/me", staffSession(ctx, false), async (req, res) => {
     // Signed out is a normal state for this probe (login page): 200, not 401.
     if (!req.staff) {
-      res.json({ user: null });
+      // needsSetup only says whether any account exists yet (the first-run page needs it).
+      res.json({ user: null, needsSetup: await needsOwner(ctx) });
       return;
     }
     const settings = await getSettings(ctx);
@@ -71,6 +96,7 @@ export function authRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
       rejectReasons: settings.orders.rejectReasons,
       demo: ctx.config.DEMO_MODE,
       simulator: Boolean(ctx.simulator),
+      setupComplete: await setupComplete(ctx),
     });
   });
 

@@ -102,10 +102,11 @@ Other hosts work the same way: any service that runs a Dockerfile, sets environm
 ### After the app is up
 
 1. `https://<host>/ready` → `{"status":"ready","db":true}`.
-2. Create the first owner: `node tools/create-user.ts --username <you> --name "<Name>" --role owner`, from a machine whose `.env` points at the production database, or inside the container.
-3. Settings: business, invoicing, collections (UPI), accounting.
-4. Settings → Tally bridge key → create, then install the bridge on the Tally PC (`docs/ACCOUNTING_INTEGRATION.md`).
-5. WhatsApp (`docs/WHATSAPP.md`).
+2. Create the first owner. Open `https://<host>/admin`: with no accounts yet it shows **Set up Tally Automation**. The setup code is in the app's log, on the line that starts `First-run setup` (it is derived from `APP_SECRET`, so it is the same on every instance and restart, and it stops working once an owner exists). Or, without the browser: `node tools/create-user.ts --username <you> --name "<Name>" --role owner` from a machine whose `.env` points at the production database, or inside the container.
+3. Follow the **Set up** checklist that opens next: business details, Tally (create the bridge key, install the bridge on the Tally PC, `docs/ACCOUNTING_INTEGRATION.md`), catalog and customers (Import from Tally or CSV), staff accounts, and a WhatsApp test message (`docs/WHATSAPP.md`). Each step turns green by itself; the Inbox shows a reminder until you press **Finish setup**. It stays reachable from Settings → Setup checklist.
+4. Settings: invoicing, collections (UPI) and the rest of accounting.
+
+To try the first-run flow without a server: `npm run demo -- --fresh` starts the offline demo with no data and prints the setup code.
 
 ## 5. Option A: everything on the Tally PC + a tunnel (lowest cost)
 

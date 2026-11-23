@@ -20,6 +20,8 @@ export interface AdminMe {
   rejectReasons: string[];
   demo: boolean;
   simulator: boolean;
+  /** The owner finished (or skipped) the setup checklist. */
+  setupComplete?: boolean;
 }
 
 export const AdminContext = createContext<{ me: AdminMe; logout: () => void } | null>(null);

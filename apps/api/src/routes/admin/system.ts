@@ -7,6 +7,7 @@ import { staffRoutes, type RouteInfo } from "../../http/guard.ts";
 import { allReceivables } from "../../services/receipts.ts";
 import { getSettings, updateSettings } from "../../services/settings.ts";
 import { createUser, publicUser, setPassword, updateUser } from "../../services/users.ts";
+import { completeSetup, sendWhatsappTest, setupChecklist } from "../../services/setup.ts";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -87,6 +88,21 @@ export function systemRoutes(ctx: AppContext, router: Router, registry: RouteInf
             }
           : null,
     });
+  });
+
+  r.get("/setup", "settings.manage", async (_req, res) => {
+    res.json(await setupChecklist(ctx));
+  });
+
+  r.post("/setup/whatsapp-test", "settings.manage", async (req, res) => {
+    const { phone } = z.object({ phone: z.string().trim().min(1).max(20) }).parse(req.body);
+    const test = await sendWhatsappTest(ctx, req.actor!, phone);
+    res.json({ test, checklist: await setupChecklist(ctx) });
+  });
+
+  r.post("/setup/complete", "settings.manage", async (req, res) => {
+    await completeSetup(ctx, req.actor!);
+    res.json(await setupChecklist(ctx));
   });
 
   r.get("/settings", "settings.view", async (_req, res) => {

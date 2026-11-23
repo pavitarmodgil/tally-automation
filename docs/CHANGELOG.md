@@ -5,6 +5,8 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- npm run demo -- --fresh starts the offline demo with no data to try the first-run setup.
+- First-run setup: with no accounts the admin page creates the owner (setup code from the server log), then a Set up checklist walks through business, Tally, catalog, staff and a WhatsApp test (V-1.14).
 - Tally kit: read-only --import-check saves Tally's answers to the import queries for checking on a real company.
 - Import from Tally: fetch stock items and Sundry Debtors through the bridge, review new / changed / missing, and import only what you tick (V-1.15). Needs bridge 1.1.
 - Customer app in Hindi: a switch in the header, remembered per customer (V-1.6).

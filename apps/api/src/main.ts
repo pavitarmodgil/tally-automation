@@ -5,6 +5,7 @@
 import { ConfigError, loadEnvFile, parseConfig } from "./config.ts";
 import { createLogger } from "./logger.ts";
 import { startServer } from "./server.ts";
+import { needsOwner, setupCode } from "./services/setup.ts";
 
 const envFile = loadEnvFile();
 // `--record <dir>`: keep redacted webhook payloads as test fixtures (docs/WHATSAPP.md).
@@ -27,6 +28,12 @@ const logger = createLogger(config.LOG_LEVEL);
 try {
   const running = await startServer(config, { logger });
   logger.info({ url: running.url, env: config.NODE_ENV }, "API listening");
+  if (await needsOwner(running.ctx)) {
+    // Only while there are no users; the code opens nothing once the owner exists.
+    logger.warn(
+      `First-run setup: open ${config.PUBLIC_BASE_URL}/admin and enter setup code ${setupCode(config.APP_SECRET)} (or run tools/create-user.ts).`,
+    );
+  }
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "shutting down");
     await running.close();

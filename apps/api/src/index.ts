@@ -21,3 +21,4 @@ export { recordReceipt, claimPayment } from "./services/receipts.ts";
 export { issueOrderLink } from "./services/links.ts";
 export { recordRegistration } from "./services/registrations.ts";
 export { audit } from "./services/audit.ts";
+export { setupCode } from "./services/setup.ts";

@@ -2,12 +2,21 @@
  * `npm run demo` — the whole product offline, with no accounts and no .env:
  * in-memory MongoDB (replica set), fake TallyPrime, in-process bridge, WhatsApp
  * simulator, and fictional seed data. Refused when NODE_ENV=production.
+ *
+ * `npm run demo -- --fresh` starts with no data at all, to try the first-run setup.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { REPO_ROOT, createLogger, issueOrderLink, parseConfig, startServer } from "@tally/api";
+import {
+  REPO_ROOT,
+  createLogger,
+  issueOrderLink,
+  parseConfig,
+  setupCode,
+  startServer,
+} from "@tally/api";
 import { startFakeTally } from "@tally/fake-tally";
 import { DEMO_USERS, demoTallyMasters, seedDemo } from "./seed-demo.ts";
 
@@ -54,28 +63,44 @@ const config = parseConfig({
 });
 
 const running = await startServer(config, { logger: createLogger(config.LOG_LEVEL) });
-console.log("Loading fictional demo data…");
-const seeded = await seedDemo(running.ctx);
-// The fake Tally knows exactly the demo company's masters (like a set-up Tally company would).
-Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames, Object.values(seeded.customers)));
-const link = await issueOrderLink(
-  running.ctx,
-  { kind: "system", id: "demo", name: "Demo" },
-  seeded.customers.sunrise!,
-);
-const pad = (s: string) => s.padEnd(10);
-
-console.log(`
-  Tally Automation demo is running (offline; nothing leaves this machine)
+if (process.argv.includes("--fresh")) {
+  // No users, no catalog: the admin page opens the first-run setup.
+  console.log(`
+  Tally Automation is running with NO data (first-run setup)
 
   Admin          ${config.PUBLIC_BASE_URL}/admin
-${DEMO_USERS.map((u) => `                 ${pad(u.username)} / ${u.password}   (${u.name})`).join("\n")}
-  Customer link  ${link.url}
-                 (Sunrise Bakery; or use Admin → WhatsApp simulator and send "order" from +91 90000 00001)
-  Fake Tally     ${tally.url}
+  Setup code     ${setupCode(config.APP_SECRET)}
+  Fake Tally     ${tally.url} (company "${tally.masters.company}", for Settings → Accounting)
 
   Press Ctrl+C to stop. All data is in memory and disappears on exit.
 `);
+} else {
+  console.log("Loading fictional demo data…");
+  const seeded = await seedDemo(running.ctx);
+  // The fake Tally knows exactly the demo company's masters (like a set-up Tally company would).
+  Object.assign(
+    tally.masters,
+    demoTallyMasters(seeded.ledgerNames, Object.values(seeded.customers)),
+  );
+  const link = await issueOrderLink(
+    running.ctx,
+    { kind: "system", id: "demo", name: "Demo" },
+    seeded.customers.sunrise!,
+  );
+  const pad = (s: string) => s.padEnd(10);
+
+  console.log(`
+    Tally Automation demo is running (offline; nothing leaves this machine)
+
+    Admin          ${config.PUBLIC_BASE_URL}/admin
+  ${DEMO_USERS.map((u) => `                 ${pad(u.username)} / ${u.password}   (${u.name})`).join("\n")}
+    Customer link  ${link.url}
+                   (Sunrise Bakery; or use Admin → WhatsApp simulator and send "order" from +91 90000 00001)
+    Fake Tally     ${tally.url}
+
+    Press Ctrl+C to stop. All data is in memory and disappears on exit.
+  `);
+}
 
 let stopping = false;
 async function stop() {

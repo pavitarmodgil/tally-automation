@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { parseRupees, toDecimalString, GST_STATES } from "@tally/core";
 import { Button, Field, useToast } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
+import { Link } from "../../lib/router.tsx";
 import { Loaded, PageHeader, errorText, useAdmin, useLoad } from "../lib.tsx";
 
 type Json = Record<string, unknown>;
@@ -86,10 +87,17 @@ function Section({
 }
 
 export function SettingsPage() {
+  const { can } = useAdmin();
   const state = useLoad<SettingsResponse>("/api/admin/settings");
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings">
+        {can("settings.manage") ? (
+          <Link className="btn" to="/admin/setup">
+            Setup checklist
+          </Link>
+        ) : null}
+      </PageHeader>
       <Loaded state={state}>{(d) => <SettingsForms data={d} reload={state.reload} />}</Loaded>
     </>
   );
