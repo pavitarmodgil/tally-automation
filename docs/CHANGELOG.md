@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- Web tests for every data-changing button on Catalog, Users, Sync, Settings, order detail, customers and the customer's order page, plus the router and API client (21 → 40) (V-2.1).
 - Tally-offline alert on WhatsApp: once per outage during business hours, then 'connected again'; Accounting sync shows when a newer bridge is available (V-2.3).
 - Daily owner summary on WhatsApp (Settings → Alerts, off by default) (V-2.2).
 - npm run demo -- --fresh starts the offline demo with no data to try the first-run setup.
