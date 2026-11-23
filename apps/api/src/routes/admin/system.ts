@@ -9,6 +9,8 @@ import { getSettings, updateSettings } from "../../services/settings.ts";
 import { createUser, publicUser, setPassword, updateUser } from "../../services/users.ts";
 import { completeSetup, sendWhatsappTest, setupChecklist } from "../../services/setup.ts";
 import { exportAll } from "../../services/export.ts";
+import { audit } from "../../services/audit.ts";
+import { listSessions, revokeSessions } from "../../services/sessions.ts";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -167,6 +169,18 @@ export function systemRoutes(ctx: AppContext, router: Router, registry: RouteInf
       })
       .parse(req.body);
     res.json({ user: publicUser(await updateUser(ctx, req.actor!, id, body)) });
+  });
+
+  r.get("/users/:id/sessions", "users.manage", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    res.json({ sessions: await listSessions(ctx, id, req.sessionId) });
+  });
+
+  r.post("/users/:id/sign-out", "users.manage", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    const n = await revokeSessions(ctx, "staff", id, req.sessionId);
+    await audit(ctx, req.actor!, "user.sign_out", { type: "user", id }, { meta: { count: n } });
+    res.json({ revoked: n });
   });
 
   r.post("/users/:id/reset-password", "users.manage", async (req, res) => {

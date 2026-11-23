@@ -34,6 +34,8 @@ export interface UserDoc {
   createdAt: Date;
   updatedAt: Date;
   passwordChangedAt: Date;
+  /** SHA-256 of the device cookies this account signed in from (newest last, at most 10). */
+  knownDevices?: string[] | undefined;
 }
 
 export interface SessionDoc {
@@ -45,6 +47,10 @@ export interface SessionDoc {
   /** min(idle deadline, absolute deadline); TTL index removes the document. */
   expiresAt: Date;
   absoluteExpiresAt: Date;
+  /** "Chrome on Windows" (staff sessions). */
+  device?: string | undefined;
+  /** Masked: "203.0.113.x". */
+  ip?: string | undefined;
 }
 
 export interface LoginAttemptDoc {

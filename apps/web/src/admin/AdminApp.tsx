@@ -36,6 +36,7 @@ import { CatalogPage } from "./pages/Catalog.tsx";
 import { PriceListsPage } from "./pages/PriceLists.tsx";
 import { SyncPage } from "./pages/Sync.tsx";
 import { SetupClaimPage, SetupPage } from "./pages/Setup.tsx";
+import { AccountPage } from "./pages/Account.tsx";
 import { TallyImportPage } from "./pages/TallyImport.tsx";
 import { SettingsPage } from "./pages/Settings.tsx";
 import { UsersPage } from "./pages/Users.tsx";
@@ -211,10 +212,14 @@ function Layout({
           ))}
         </ul>
         <div className="a-user">
-          <div className="small">
+          <Link
+            to="/admin/account"
+            className="small a-me"
+            aria-label={`My account: ${me.user.name}`}
+          >
             <strong>{me.user.name}</strong>
-            <div className="muted">{me.user.role}</div>
-          </div>
+            <div className="muted">{me.user.role} · My account</div>
+          </Link>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -314,6 +319,7 @@ export default function AdminApp() {
               { path: "/admin/sync", render: () => <SyncPage /> },
               { path: "/admin/import", render: () => <TallyImportPage /> },
               { path: "/admin/setup", render: () => <SetupPage /> },
+              { path: "/admin/account", render: () => <AccountPage /> },
               { path: "/admin/settings", render: () => <SettingsPage /> },
               { path: "/admin/users", render: () => <UsersPage /> },
               { path: "/admin/audit", render: () => <AuditPage /> },

@@ -50,6 +50,9 @@ export function UsersPage() {
                   <th>Username</th>
                   <th>Role</th>
                   <th>Active</th>
+                  <th>
+                    <span className="sr-only">Sessions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -83,6 +86,27 @@ export function UsersPage() {
                         disabled={u.id === me.user.id}
                         onChange={() => void update(u, { active: !u.active })}
                       />
+                    </td>
+                    <td>
+                      {u.id === me.user.id ? null : (
+                        <Button
+                          size="sm"
+                          aria-label={`Sign ${u.name} out everywhere`}
+                          onClick={() =>
+                            void post<{ revoked: number }>(`/api/admin/users/${u.id}/sign-out`)
+                              .then((r) =>
+                                toast(
+                                  r.revoked
+                                    ? `${u.name} was signed out on ${r.revoked} browser${r.revoked === 1 ? "" : "s"}.`
+                                    : `${u.name} was not signed in anywhere.`,
+                                ),
+                              )
+                              .catch((err: unknown) => toast(errorText(err), "bad"))
+                          }
+                        >
+                          Sign out everywhere
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}

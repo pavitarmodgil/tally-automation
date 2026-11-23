@@ -35,6 +35,8 @@ Threat model, the controls in place, how they are tested, and the known limits. 
 - **Lockout:** after 5 failures per user + IP, with exponential backoff from 30 s up to 15 min. Login is also rate-limited to 30 per 15 min per IP.
 - **Sessions:** opaque 256-bit random tokens. Only their SHA-256 hash is stored. The cookie (`ta_s`) is `HttpOnly`, `SameSite=Lax`, and `Secure` in production. Sessions end after 12 h idle or 7 days at most.
 - **Revocation:** logout revokes all of the user's sessions. A password change keeps the current session and revokes the others. Deactivating a user locks them out at once.
+- **Where you're signed in:** My account lists each live session by device ("Chrome on Windows"), sign-in time, last activity and a masked address (`203.0.113.x`), and signs out one or all others. The owner can sign any user out everywhere from Users.
+- **New-device alert:** each browser gets a random device cookie (`ta_d`, `HttpOnly`, path `/api/admin`, about a year). The account remembers the hashes of its last 10 devices. A sign-in from a device the account has not used before WhatsApps the owners (to the phone on their user), except on the account's very first sign-in. Recorded as `auth.new_device` in the audit log.
 - **Roles:** owner, manager, order desk, salesman. Every admin route declares its permission in one registry, and a table-driven test checks every role against every route (403 exactly when the permission is missing). Salesmen see only their assigned customers' data.
 
 Tests: `apps/api/test/auth.test.ts`.

@@ -20,6 +20,7 @@ export async function createSession(
   kind: SessionDoc["kind"],
   subjectId: string,
   policy: SessionPolicy,
+  meta: { device?: string | undefined; ip?: string | undefined } = {},
 ): Promise<{ token: string; session: SessionDoc }> {
   const token = newToken();
   const now = ctx.clock.now();
@@ -32,6 +33,8 @@ export async function createSession(
     lastSeenAt: now,
     absoluteExpiresAt,
     expiresAt: new Date(Math.min(now.getTime() + policy.idleMs, absoluteExpiresAt.getTime())),
+    ...(meta.device ? { device: meta.device } : {}),
+    ...(meta.ip ? { ip: meta.ip } : {}),
   };
   await ctx.col.sessions.insertOne(session);
   return { token, session };
@@ -78,4 +81,39 @@ export async function revokeSessions(
     : { kind, subjectId };
   const r = await ctx.col.sessions.deleteMany(filter);
   return r.deletedCount;
+}
+
+/** A session's public id: the first 16 hex characters of its hash (never the token). */
+export const publicSessionId = (s: Pick<SessionDoc, "_id">) => s._id.slice(0, 16);
+
+/** Live staff sessions of a user, newest activity first. */
+export async function listSessions(ctx: AppContext, subjectId: string, currentId?: string) {
+  const now = ctx.clock.now();
+  const rows = await ctx.col.sessions
+    .find({ kind: "staff", subjectId, expiresAt: { $gt: now } })
+    .sort({ lastSeenAt: -1 })
+    .toArray();
+  return rows.map((s) => ({
+    id: publicSessionId(s),
+    device: s.device ?? "Unknown browser",
+    ip: s.ip ?? null,
+    createdAt: s.createdAt,
+    lastSeenAt: s.lastSeenAt,
+    current: s._id === currentId,
+  }));
+}
+
+/** Revoke one of a user's sessions by its public id. True when one was removed. */
+export async function revokeSessionById(
+  ctx: AppContext,
+  subjectId: string,
+  publicId: string,
+): Promise<boolean> {
+  if (!/^[0-9a-f]{16}$/.test(publicId)) return false;
+  const r = await ctx.col.sessions.deleteOne({
+    kind: "staff",
+    subjectId,
+    _id: { $regex: `^${publicId}` },
+  });
+  return r.deletedCount === 1;
 }
