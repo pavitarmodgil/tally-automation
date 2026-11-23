@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { bpToPercent, parseRupees, percentToBp, toDecimalString } from "@tally/core";
+import { bpToPercent, parseRupees, percentToBp, toDecimalString, unitNames } from "@tally/core";
 import { Button, Field, Sheet, useToast } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
 import { Loaded, PageHeader, errorText, rupees, useAdmin, useLoad } from "../lib.tsx";
@@ -16,6 +16,7 @@ export interface Item {
   unit: string;
   packSize?: number;
   packLabel?: string;
+  unitName?: string;
   moq: number;
   step: number;
   maxQty?: number;
@@ -191,7 +192,7 @@ export function CatalogPage() {
         <CsvImport
           title="Import items"
           endpoint="/api/admin/items/import"
-          help="Columns: tallyName, displayName, category, aliases (;), hsn, gstRate (%), unit, packSize, packLabel, moq, step, maxQty, basePrice (₹). Export first for a template."
+          help="Columns: tallyName, displayName, category, aliases (;), hsn, gstRate (%), unit, packSize, packLabel, unitName, moq, step, maxQty, basePrice (₹). Export first for a template."
           onClose={() => {
             setImporting(false);
             items.reload();
@@ -223,6 +224,7 @@ function ItemForm({
     unit: item?.unit ?? "pcs",
     packSize: item?.packSize ? String(item.packSize) : "",
     packLabel: item?.packLabel ?? "",
+    unitName: item?.unitName ?? "",
     moq: String(item?.moq ?? 1),
     step: String(item?.step ?? 1),
     maxQty: item?.maxQty ? String(item.maxQty) : "",
@@ -246,6 +248,7 @@ function ItemForm({
         unit: f.unit,
         packSize: f.packSize ? Number(f.packSize) : null,
         packLabel: f.packLabel || null,
+        unitName: f.unitName || null,
         moq: Number(f.moq),
         step: Number(f.step),
         maxQty: f.maxQty ? Number(f.maxQty) : null,
@@ -356,6 +359,19 @@ function ItemForm({
               className="input"
               value={f.packLabel}
               onChange={set("packLabel")}
+            />
+          </Field>
+          <Field
+            id="if-unitname"
+            label="Unit shown to customers"
+            help={`Optional. Default: "${unitNames(f.unit || "pcs").one}" for "${f.unit || "pcs"}". Tally always gets its own unit.`}
+          >
+            <input
+              id="if-unitname"
+              className="input"
+              placeholder={unitNames(f.unit || "pcs").one}
+              value={f.unitName}
+              onChange={set("unitName")}
             />
           </Field>
           <Field id="if-moq" label="Minimum quantity">

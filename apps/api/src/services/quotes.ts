@@ -114,6 +114,7 @@ export async function customerCatalog(
         unit: i.unit,
         packSize: i.packSize,
         packLabel: i.packLabel,
+        unitName: i.unitName,
         moq: i.moq,
         step: i.step,
         maxQty: i.maxQty,

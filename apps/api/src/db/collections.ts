@@ -95,6 +95,8 @@ export interface ItemDoc {
   unit: string;
   packSize?: number | undefined;
   packLabel?: string | undefined;
+  /** Customer-facing unit name ("cone"); default derived from the Tally unit. */
+  unitName?: string | undefined;
   moq: number;
   step: number;
   maxQty?: number | undefined;

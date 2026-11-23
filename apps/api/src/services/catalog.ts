@@ -31,6 +31,7 @@ export const ItemInput = z
     unit: tallyText.pipe(z.string().max(20)),
     packSize: z.number().int().min(2).max(10_000).optional().nullable(),
     packLabel: z.string().trim().min(1).max(20).optional().nullable(),
+    unitName: z.string().trim().min(1).max(20).optional().nullable(),
     moq: z.number().int().min(1).max(1_000_000).default(1),
     step: z.number().int().min(1).max(10_000).default(1),
     maxQty: z.number().int().min(1).max(1_000_000).optional().nullable(),
@@ -130,7 +131,7 @@ export async function updateItem(
   const merged = ItemInput.parse({ ...before, ...patch });
   await assertCategory(ctx, merged.categoryId);
   const unset: Record<string, ""> = {};
-  for (const k of ["categoryId", "packSize", "packLabel", "maxQty"] as const) {
+  for (const k of ["categoryId", "packSize", "packLabel", "unitName", "maxQty"] as const) {
     if (merged[k] === null || merged[k] === undefined) unset[k] = "";
   }
   let after: ItemDoc | null;

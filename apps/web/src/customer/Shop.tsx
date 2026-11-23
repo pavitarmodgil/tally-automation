@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, PackageOpen, RotateCcw, Search } from "lucide-react";
-import { bpToPercent, formatINR } from "@tally/core";
+import { bpToPercent, describeQty, formatINR, pluralize, unitName, unitNames } from "@tally/core";
 import {
   Button,
   EmptyState,
@@ -19,11 +19,20 @@ import { useSession } from "./CustomerApp.tsx";
 import { DRAFT_KEY } from "./LinkExchange.tsx";
 import type { CartLine, Catalog, CatalogItem, CustomerOrder, Quote } from "./types.ts";
 
-function priceText(item: CatalogItem): { main: string; sub: string } | null {
+/** "₹26.25 / piece incl. GST", "₹25.00 + 5% GST" and, for pack items, "₹630.00 per peti". */
+function priceText(
+  item: CatalogItem,
+  unit: string,
+  pack: number,
+  packLabel: string,
+): { main: string; sub: string; pack?: string } | null {
   if (item.inclusivePaise === undefined || item.exclusivePaise === undefined) return null;
   return {
-    main: `${formatINR(item.inclusivePaise)} ${t("inclGst")}`,
+    main: `${t("perUnit", { price: formatINR(item.inclusivePaise), unit })} ${t("inclGst")}`,
     sub: `${formatINR(item.exclusivePaise)} ${t("plusGst", { rate: bpToPercent(item.gstRateBp) })}`,
+    pack: pack
+      ? t("perPack", { price: formatINR(item.inclusivePaise * pack), pack: packLabel })
+      : undefined,
   };
 }
 
@@ -32,13 +41,24 @@ function ItemRow({
   qty,
   onQty,
   usual = false,
+  inPacks = false,
+  onPacks,
 }: {
   item: CatalogItem;
   qty: number;
   onQty: (n: number) => void;
   usual?: boolean;
+  inPacks?: boolean;
+  onPacks?: (on: boolean) => void;
 }) {
-  const price = priceText(item);
+  const names = unitNames(item.unit, item.unitName);
+  const pack = item.packSize && item.packSize > 1 ? item.packSize : 0;
+  const packLabel = item.packLabel ?? t("packWord");
+  // Packs only when whole packs respect the item's step and maximum.
+  const canPack =
+    pack > 0 && pack % item.step === 0 && (!item.maxQty || item.maxQty >= pack) && Boolean(onPacks);
+  const packs = canPack && inPacks;
+  const price = priceText(item, names.one, pack, packLabel);
   const meta = [
     item.packSize && item.packLabel
       ? t("pack", { label: item.packLabel, size: item.packSize })
@@ -58,20 +78,55 @@ function ItemRow({
           <div className="item-price">
             <span className="money">{price.main}</span>{" "}
             <span className="muted small money">{price.sub}</span>
+            {price.pack ? <div className="muted small money">{price.pack}</div> : null}
           </div>
         ) : null}
       </div>
       {item.outOfStock ? (
         <span className="chip">{t("outOfStock")}</span>
       ) : (
-        <Stepper
-          value={qty}
-          onChange={onQty}
-          moq={item.moq}
-          step={item.step}
-          max={item.maxQty}
-          label={item.displayName}
-        />
+        <div className="qty-col">
+          {packs ? (
+            <Stepper
+              value={Math.floor(qty / pack)}
+              onChange={(n) => onQty(n * pack)}
+              moq={Math.max(1, Math.ceil(item.moq / pack))}
+              step={1}
+              max={item.maxQty ? Math.floor(item.maxQty / pack) : undefined}
+              label={`${item.displayName}, ${pluralize(packLabel)}`}
+            />
+          ) : (
+            <Stepper
+              value={qty}
+              onChange={onQty}
+              moq={item.moq}
+              step={item.step}
+              max={item.maxQty}
+              label={item.displayName}
+            />
+          )}
+          {qty > 0 ? (
+            <div className="small muted qty-desc">
+              {describeQty(qty, item.unit, { size: pack, label: packLabel }, item.unitName)}
+            </div>
+          ) : null}
+          {canPack ? (
+            <button
+              type="button"
+              className="link-btn small"
+              aria-pressed={packs}
+              onClick={() => {
+                // Switching to packs rounds a loose quantity up to whole packs.
+                if (!packs && qty % pack) onQty(Math.ceil(qty / pack) * pack);
+                onPacks!(!packs);
+              }}
+            >
+              {packs
+                ? t("orderInUnits", { units: names.many })
+                : t("orderInPacks", { packs: pluralize(packLabel) })}
+            </button>
+          ) : null}
+        </div>
       )}
     </li>
   );
@@ -86,6 +141,25 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
   const [cat, setCat] = useState<string | null>(null);
   const cart = useCart(me.customer.id);
   const [last, setLast] = useState<CustomerOrder | null>(null);
+  const packKey = `ta.c.packs.${me.customer.id}`;
+  const [packMode, setPackMode] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(window.localStorage.getItem(packKey) ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const setPacks = (id: string, on: boolean) => {
+    const next = new Set(packMode);
+    if (on) next.add(id);
+    else next.delete(id);
+    setPackMode(next);
+    try {
+      window.localStorage.setItem(packKey, JSON.stringify([...next]));
+    } catch {
+      // Remembered for this visit only.
+    }
+  };
   const toast = useToast();
   const { quote, accept, loading, fresh } = useQuote(cart.lines);
 
@@ -161,6 +235,8 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
           qty={cart.qty[i.id] ?? 0}
           onQty={(n) => cart.set(i.id, n)}
           usual={tagUsual && usualIds.has(i.id)}
+          inPacks={packMode.has(i.id)}
+          onPacks={(on) => setPacks(i.id, on)}
         />
       ))}
     </ul>
@@ -308,6 +384,7 @@ export function ShopPage({ reviewOpen = false }: { reviewOpen?: boolean }) {
       {reviewOpen ? (
         <ReviewSheet
           lines={cart.lines}
+          items={items}
           quote={fresh ? quote : null}
           onQuote={accept}
           onClose={() => navigate("/shop", { replace: true })}
@@ -343,12 +420,14 @@ function diffQuotes(before: Quote, after: Quote): Diff[] {
 
 export function ReviewSheet({
   lines,
+  items,
   quote,
   onQuote,
   onClose,
   onPlaced,
 }: {
   lines: CartLine[];
+  items?: Map<string, CatalogItem>;
   quote: Quote | null;
   onQuote: (q: Quote) => void;
   onClose: () => void;
@@ -435,7 +514,10 @@ export function ReviewSheet({
                   <div className="grow">
                     <div>{l.displayName}</div>
                     <div className="muted small num">
-                      {l.qty} {l.unit} × {formatINR(l.unitPricePaise)}
+                      {(() => {
+                        const it = items?.get(l.itemId);
+                        return `${describeQty(l.qty, l.unit, { size: it?.packSize, label: it?.packLabel }, it?.unitName)} × ${formatINR(l.unitPricePaise)} / ${unitName(l.unit, 1, it?.unitName)}`;
+                      })()}
                     </div>
                   </div>
                   <Money paise={l.totalPaise} />

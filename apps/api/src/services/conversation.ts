@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import {
+  describeQty,
   customerStatusLabel,
   formatINR,
   formatOrderNumber,
@@ -235,12 +236,13 @@ async function tryFreeTextOrder(
   if (!looksLikeOrder(parsed)) return false;
   const byId = new Map(items.map((i) => [i._id, i]));
   const lines = parsed.lines
-    .map((l) =>
-      `• ${l.qty} ${byId.get(l.itemId)?.unit ?? ""} ${byId.get(l.itemId)?.displayName ?? ""}`.replace(
-        /\s+/g,
-        " ",
-      ),
-    )
+    .map((l) => {
+      const it = byId.get(l.itemId);
+      const qty = it
+        ? describeQty(l.qty, it.unit, { size: it.packSize, label: it.packLabel }, it.unitName)
+        : String(l.qty);
+      return `• ${qty} ${it?.displayName ?? ""}`.trim();
+    })
     .join("\n");
   let notes = "";
   if (parsed.unparsed.length)
@@ -316,7 +318,7 @@ async function offerRepeat(
   );
   const body = t("repeatSummary", {
     order: formatOrderNumber(last.number),
-    lines: quote.lines.map((l) => `• ${l.qty} ${l.unit} ${l.displayName}`).join("\n"),
+    lines: quote.lines.map((l) => `• ${describeQty(l.qty, l.unit)} ${l.displayName}`).join("\n"),
     total: formatINR(quote.totals.grandTotalPaise),
   });
   await reply({ event: "repeat" }, body, () =>

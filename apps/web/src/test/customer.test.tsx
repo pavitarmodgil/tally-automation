@@ -162,6 +162,37 @@ describe("shop → review → 409 'prices changed' → place → confirmation", 
     expect(calls.some((c) => c.path === "/api/c/orders/o1/reorder")).toBe(false);
   });
 
+  it("prices per unit and per pack; order in petis; quantities in plain words", async () => {
+    fakeApi({
+      "GET /api/c/me": () => ({ body: ME }),
+      "GET /api/c/catalog": () => ({ body: CATALOG }),
+      "POST /api/c/quote": () => new Promise(() => {}),
+    });
+    go("/shop");
+    render(<App />);
+    expect(await screen.findByText("₹26.25 / piece incl. GST")).toBeTruthy();
+    expect(screen.getByText("₹630.00 per peti")).toBeTruthy();
+    // Pieces: + jumps to the minimum (2), described in words.
+    fireEvent.click(screen.getByRole("button", { name: "Increase Punjabi Kulfi 60 ml" }));
+    expect(screen.getByText("2 pieces")).toBeTruthy();
+    // Switch to petis: the loose 2 pieces round up to one peti; + adds a whole peti.
+    fireEvent.click(screen.getByRole("button", { name: "Order in petis" }));
+    expect(screen.getByText("24 pieces (1 peti)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Increase Punjabi Kulfi 60 ml, petis" }));
+    expect(screen.getByText("48 pieces (2 peti)")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "Quantity of Punjabi Kulfi 60 ml, petis",
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("2");
+    // Back to pieces keeps the quantity; the choice is remembered for next time.
+    fireEvent.click(screen.getByRole("button", { name: "Order in pieces" }));
+    expect(screen.getByText("48 pieces (2 peti)")).toBeTruthy();
+    expect(window.localStorage.getItem("ta.c.packs.c1")).toBe("[]");
+  });
+
   it("the repeat card pre-fills the cart from the last order", async () => {
     const calls = fakeApi({
       "GET /api/c/me": () => ({ body: ME }),

@@ -150,7 +150,7 @@ describe("WhatsApp: webhook, conversation, notifications", () => {
     assert.equal(reply?.kind, "cta");
     assert.match(
       reply?.text ?? "",
-      /I understood:\n• 10 pcs Punjabi Kulfi 60 ml\n• 2 PKT French Fries 2.5 kg/,
+      /I understood:\n• 10 pieces Punjabi Kulfi 60 ml\n• 2 packets French Fries 2.5 kg/,
     );
     assert.match(reply?.text ?? "", /couldn't place: 3 biscuit/);
     assert.equal(await t.ctx.col.orders.countDocuments(), orders, "never auto-placed");
@@ -175,7 +175,7 @@ describe("WhatsApp: webhook, conversation, notifications", () => {
     await t.ctx.events.idle();
     const [offer] = await say(SUNRISE, { text: "repeat" });
     assert.equal(offer?.kind, "buttons", offer?.text);
-    assert.match(offer?.text ?? "", /6 pcs Punjabi Kulfi/);
+    assert.match(offer?.text ?? "", /6 pieces Punjabi Kulfi/);
     assert.deepEqual(
       offer?.buttons?.map((b) => b.id),
       ["repeat:place", "repeat:change"],

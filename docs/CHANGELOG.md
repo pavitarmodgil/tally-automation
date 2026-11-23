@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- v1.1: customer-facing unit names (piece, packet, box; per-item override), per-unit and per-pack prices, and ordering in petis/packs; quantities read "48 pieces (2 peti)" (2026-11-23).
 - v1.1: live updates over server-sent events: staff screens refresh themselves and announce new orders (optional sound); customers see their order status change live (2026-11-23).
 - v1.1: keyboard shortcuts for the order desk: j/k/Enter/x on the orders list, a/r/u on an order, ? for help (2026-11-23).
 - v1.1: `WHATSAPP_RECORD_DIR` / `--record <dir>` saves one redacted real webhook payload per kind as a parser test fixture (2026-11-23).

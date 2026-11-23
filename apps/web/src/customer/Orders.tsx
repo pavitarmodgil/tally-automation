@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, FileText, MessageCircle, Package, RotateCcw } from "lucide-react";
-import { formatINR, formatIsoDate } from "@tally/core";
+import { formatINR, formatIsoDate, unitName } from "@tally/core";
 import {
   Button,
   ConfirmDialog,
@@ -184,7 +184,8 @@ export function OrderDetail({ id }: { id: string }) {
               <div className="grow">
                 <div>{l.displayName}</div>
                 <div className="muted small num">
-                  {l.qty} {l.unit} × {formatINR(l.unitPricePaise)}
+                  {l.qty} {unitName(l.unit, l.qty)} × {formatINR(l.unitPricePaise)} /{" "}
+                  {unitName(l.unit, 1)}
                 </div>
               </div>
               <Money paise={l.totalPaise} />

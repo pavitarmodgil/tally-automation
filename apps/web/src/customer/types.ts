@@ -21,6 +21,7 @@ export interface CatalogItem {
   unit: string;
   packSize?: number;
   packLabel?: string;
+  unitName?: string;
   moq: number;
   step: number;
   maxQty?: number;
