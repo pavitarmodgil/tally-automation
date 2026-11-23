@@ -222,7 +222,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-1.5 | Customer order page updates live | MUST | Proposed |  |
 | V-1.6 | Hindi UI + language toggle remembered per customer | MUST | Proposed |  |
 | V-1.7 | Server-sent events for staff: live orders, sync state, payments; new-order toast | MUST | Proposed |  |
-| V-1.8 | Every inbox tile links to its filtered list | MUST | Proposed |  |
+| V-1.8 | Every inbox tile links to its filtered list | MUST | Tested | Tiles were links already but did not look clickable: added a chevron, hover lift and an accessible name ("To review: 1. Open the list"). "Today’s orders" now opens All with today’s date range (orders page reads `from`/`to` from the URL). Banner grammar fixed ("1 voucher needs attention"). Vitest checks the tile hrefs; browser at 1280/1024: hover state, today’s list total ₹3,905 = tile |
 | V-1.9 | Order items table fits at 1024 px (Amount always visible) | MUST | Proposed |  |
 | V-1.10 | State code shown as "27 · Maharashtra" everywhere | MUST | Proposed |  |
 | V-1.11 | Keyboard shortcuts on orders (j/k/Enter/a/r/?) | MUST | Proposed |  |

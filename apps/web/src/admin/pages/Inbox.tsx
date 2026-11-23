@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, PlugZap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, PlugZap } from "lucide-react";
 import { Link } from "../../lib/router.tsx";
-import { Loaded, PageHeader, relative, rupees, useAdmin, useLoad } from "../lib.tsx";
+import { Loaded, PageHeader, relative, rupees, todayIst, useAdmin, useLoad } from "../lib.tsx";
 
 interface Dashboard {
   toReview: number;
@@ -36,8 +36,15 @@ function Stat({
   tone?: "warn" | "bad" | undefined;
 }) {
   return (
-    <Link to={to} className="card stat">
-      <span className="muted small">{label}</span>
+    <Link
+      to={to}
+      className="card stat"
+      aria-label={`${label}: ${value}${hint ? `, ${hint}` : ""}. Open the list`}
+    >
+      <span className="stat-head">
+        <span className="muted small">{label}</span>
+        <ChevronRight size={16} aria-hidden="true" className="stat-go" />
+      </span>
       <span className={`value${tone === "bad" ? " bad-text" : ""}`}>{value}</span>
       {hint ? <span className="small muted">{hint}</span> : null}
     </Link>
@@ -124,7 +131,7 @@ export function InboxPage() {
                   />
                 ) : null}
                 <Stat
-                  to="/admin/orders"
+                  to={`/admin/orders?tab=all&from=${todayIst()}&to=${todayIst()}`}
                   label="Today's orders"
                   value={rupees(d.todayOrderValuePaise)}
                 />
@@ -159,7 +166,11 @@ export function InboxPage() {
                   style={{ textDecoration: "none" }}
                 >
                   <AlertTriangle size={18} aria-hidden="true" />
-                  <span>{d.syncProblems} invoices need attention before they reach Tally.</span>
+                  <span>
+                    {d.syncProblems === 1
+                      ? "1 voucher needs attention before it reaches Tally."
+                      : `${d.syncProblems} vouchers need attention before they reach Tally.`}
+                  </span>
                 </Link>
               ) : null}
             </div>

@@ -328,5 +328,13 @@ describe("admin login", () => {
     });
     expect(await screen.findByText("To review")).toBeTruthy();
     expect(screen.getByText(/bridge hasn't connected yet/)).toBeTruthy();
+    // Every tile is a link to the matching filtered list.
+    const tile = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(tile(/^To review: 3\. Open the list$/)).toBe("/admin/orders?tab=review");
+    expect(tile(/^Sync problems: 0/)).toBe("/admin/orders?tab=sync");
+    expect(tile(/^"I've paid" to confirm: 1, ₹500\.00/)).toBe("/admin/collections");
+    expect(tile(/^Today's orders/)).toMatch(
+      /^\/admin\/orders\?tab=all&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/,
+    );
   });
 });

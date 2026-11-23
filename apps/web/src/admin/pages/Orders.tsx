@@ -54,8 +54,8 @@ export function OrdersPage() {
   const toast = useToast();
   const tab = (qs.get("tab") as (typeof TABS)[number][0] | null) ?? "review";
   const [search, setSearch] = useState(qs.get("q") ?? "");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(qs.get("from") ?? "");
+  const [to, setTo] = useState(qs.get("to") ?? "");
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());

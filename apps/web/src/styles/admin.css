@@ -236,8 +236,29 @@ table.data a {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+.stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.stat-go {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--t);
+}
+a.stat {
+  transition:
+    border-color var(--t),
+    box-shadow var(--t);
+}
 a.stat:hover {
   border-color: var(--accent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+}
+a.stat:hover .stat-go {
+  color: var(--accent);
+  transform: translateX(2px);
 }
 .sparkline {
   display: flex;
