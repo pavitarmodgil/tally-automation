@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** V-1.15 import from Tally (stock items, Sundry Debtors) with a diff → V-1.14 first-run setup wizard → V-2.1 … V-2.8.
+**Next up:** V-1.14 first-run setup wizard (owner claim with setup code, checklist) → V-2.1 … V-2.8.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -229,7 +229,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-1.12 | Simulator renders template bodies and buttons/lists as chips | MUST | Tested | `TEMPLATE_BODIES` + `renderTemplateBody` in `services/messages.ts` (test: each body uses exactly {{1}}..{{n}} for its params); the admin simulator endpoint renders template sends with the approved body, also for templates configured under another name (API test); reply buttons and list rows render as WhatsApp-style chips (list rows with descriptions), time inside the message. Browser 2026-11-23 at 1280 ("hi" → menu chips, template payment_received rendered) and 375 ("Repeat last order" → Place order / Change chips) |
 | V-1.13 | Richer demo seed (overdue, failed + unknown sync, pending I've paid, registration) | MUST | Tested | Seed adds: overdue invoices 50 and 80 days old (Gupta 31–60, Green Leaf 60+; inbox overdue ₹6,036 / 2 customers before the bucket move), a real Tally rejection (Corner Kirana ledger mistyped "Corner Kirana Stores" → hint), an unknown manual-only voucher, a pending "I've paid" (₹1,200), a pending registration; invoice numbers stay in date order. Browser 2026-11-23: inbox tiles, sync page with both problems; fixed the ledger name in the customer form + Retry → synced. Tests updated (packaged bridge now expects the deliberate failure) |
 | V-1.14 | First-run setup wizard on an empty database | MUST | Proposed |  |
-| V-1.15 | Import catalog and customers from Tally with a diff | MUST | Proposed |  |
+| V-1.15 | Import catalog and customers from Tally with a diff | MUST | Implemented — needs owner verification | Bridge 1.1 reads stock items (unit, HSN, GST, group) and Sundry Debtors (GSTIN, state, address, mobile) on request; tolerant parsers for both Tally shapes (packages/tally/test/import.test.ts); diff new/changed/missing with typo hint, per-row import, new items hidden at price 0 (apps/api/test/tally-import.test.ts, 6 tests); demo loop over HTTP bridge (tools/test/e2e.test.ts); page test (apps/web/src/test/tally-import.test.tsx); browser 375/1024/1280: fetch → review → imported 2 items, 1 updated, 2 customers, 1 updated. Owner: run npm run tally:verify -- --import-check (read-only) on the real company. |
 | V-2.1 | Web test depth: every data-changing button | MUST | Proposed |  |
 | V-2.2 | Daily owner summary on WhatsApp (8 pm) | MUST | Proposed |  |
 | V-2.3 | Bridge-offline alert (15 min, business hours); version in admin | MUST | Proposed |  |

@@ -14,6 +14,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
+  IMPORT_QUERY_IDS,
   MASTER_QUERY_IDS,
   OUTSTANDING_QUERY_ID,
   VOUCHER_LOOKUP_ID,
@@ -26,12 +27,33 @@ import {
   type XmlElement,
 } from "@tally/tally";
 
+export interface FakeStockItem {
+  name: string;
+  baseUnits: string;
+  group?: string | undefined;
+  hsn?: string | undefined;
+  /** GST in basis points; answered as IGST plus the CGST/SGST halves, like Tally stores it. */
+  gstRateBp?: number | undefined;
+}
+
+/** A ledger under Sundry Debtors, answered in the TallyPrime 3+ shape (dated details lists). */
+export interface FakeDebtor {
+  name: string;
+  gstin?: string | undefined;
+  state?: string | undefined;
+  address?: string[] | undefined;
+  pincode?: string | undefined;
+  mobile?: string | undefined;
+}
+
 export interface FakeTallyMasters {
   company: string;
   ledgers: string[];
-  stockItems: Array<{ name: string; baseUnits: string }>;
+  stockItems: FakeStockItem[];
   units: string[];
   voucherTypes: string[];
+  /** Sundry Debtors for "Import from Tally"; ledgers are listed in `ledgers` too. */
+  debtors?: FakeDebtor[] | undefined;
 }
 
 export type FakeTallyMode = "normal" | "offline" | "slow" | "crash-after-accept";
@@ -83,6 +105,30 @@ export function importResponse(created: number, errors: string[], lastVchId = 0)
 
 function collectionResponse(inner: string): string {
   return `<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER><BODY><DESC></DESC><DATA><COLLECTION>${inner}</COLLECTION></DATA></BODY></ENVELOPE>`;
+}
+
+const x = escapeXml;
+
+function stockItemXml(s: FakeStockItem): string {
+  const pct = (bp: number) => String(bp / 100);
+  const gst =
+    s.hsn !== undefined || s.gstRateBp !== undefined
+      ? `<GSTDETAILS.LIST><APPLICABLEFROM>20170701</APPLICABLEFROM>${s.hsn ? `<HSNCODE>${x(s.hsn)}</HSNCODE>` : ""}<TAXABILITY>Taxable</TAXABILITY><STATEWISEDETAILS.LIST><STATENAME>&#4; Any</STATENAME>${
+          s.gstRateBp !== undefined
+            ? `<RATEDETAILS.LIST><GSTRATEDUTYHEAD>CGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>SGST/UTGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp)}</GSTRATE></RATEDETAILS.LIST>`
+            : ""
+        }</STATEWISEDETAILS.LIST></GSTDETAILS.LIST>`
+      : "";
+  return `<STOCKITEM NAME="${x(s.name)}"><PARENT>${x(s.group ?? "Primary")}</PARENT><BASEUNITS>${x(s.baseUnits)}</BASEUNITS>${gst}</STOCKITEM>`;
+}
+
+function debtorXml(d: FakeDebtor): string {
+  const reg = d.gstin
+    ? `<LEDGSTREGDETAILS.LIST><APPLICABLEFROM>20170701</APPLICABLEFROM><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE><GSTIN>${x(d.gstin)}</GSTIN>${d.state ? `<STATE>${x(d.state)}</STATE>` : ""}</LEDGSTREGDETAILS.LIST>`
+    : "";
+  const lines = (d.address ?? []).map((a) => `<ADDRESS>${x(a)}</ADDRESS>`).join("");
+  const mail = `<LEDMAILINGDETAILS.LIST><APPLICABLEFROM>20170701</APPLICABLEFROM>${lines ? `<ADDRESS.LIST TYPE="String">${lines}</ADDRESS.LIST>` : ""}${d.state ? `<STATE>${x(d.state)}</STATE>` : ""}${d.pincode ? `<PINCODE>${x(d.pincode)}</PINCODE>` : ""}</LEDMAILINGDETAILS.LIST>`;
+  return `<LEDGER NAME="${x(d.name)}"><PARENT>Sundry Debtors</PARENT>${d.mobile ? `<LEDGERMOBILE>${x(d.mobile)}</LEDGERMOBILE>` : ""}${reg}${mail}</LEDGER>`;
 }
 
 /** Validate one VOUCHER element; returns Tally-style error lines. */
@@ -213,6 +259,12 @@ export async function startFakeTally(options: FakeTallyOptions = {}): Promise<Fa
       return collectionResponse(
         masters.units.map((u) => `<UNIT NAME="${escapeXml(u)}"/>`).join(""),
       );
+    }
+    if (id === IMPORT_QUERY_IDS.stockItems) {
+      return collectionResponse(masters.stockItems.map(stockItemXml).join(""));
+    }
+    if (id === IMPORT_QUERY_IDS.debtors) {
+      return collectionResponse((masters.debtors ?? []).map(debtorXml).join(""));
     }
     if (id === OUTSTANDING_QUERY_ID) {
       const balances = new Map<string, number>();

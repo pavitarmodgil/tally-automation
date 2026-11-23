@@ -4,8 +4,9 @@
  * and the Trial Balance shows debits in the Dr column.
  */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ import {
   MASTERS,
   VERIFY_LEDGERS,
   buildMastersXml,
+  checkImport,
   judge,
   looksLikeTestCompany,
   parseDayBook,
@@ -123,6 +125,20 @@ const run = (post: Post, extra: Partial<Parameters<typeof runVerification>[0]> =
     log: () => {},
     ...extra,
   });
+
+/** Run a node script without blocking this process (an in-process fake Tally must answer). */
+function runNode(
+  args: string[],
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { stdio: "pipe" });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (b: Buffer) => (stdout += b.toString()));
+    child.stderr.on("data", (b: Buffer) => (stderr += b.toString()));
+    child.on("exit", (status) => resolve({ status, stdout, stderr }));
+  });
+}
 
 describe("Tally verification kit", () => {
   it("ships masters.xml generated from the code", () => {
@@ -278,5 +294,66 @@ describe("Tally verification kit", () => {
     );
     assert.equal(cli.status, 2);
     assert.match(cli.stderr, /Refusing to post to "Sharma Distributors"/);
+  });
+
+  it("import check (read-only): counts the fields Import from Tally reads, and saves the answers", async () => {
+    const tally = await startFakeTally({
+      masters: {
+        company: "Sharma Distributors",
+        ledgers: ["Sales", "Sunrise Bakery"],
+        stockItems: [
+          {
+            name: "Kulfi_Punjabi_60ml",
+            baseUnits: "pcs",
+            group: "Kulfi",
+            hsn: "2105",
+            gstRateBp: 500,
+          },
+          { name: "Loose_Ice", baseUnits: "pcs" },
+        ],
+        units: ["pcs"],
+        voucherTypes: ["Sales"],
+        debtors: [{ name: "Sunrise Bakery", gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }],
+      },
+    });
+    const dir = mkdtempSync(path.join(tmpdir(), "tally-import-check-"));
+    try {
+      // Allowed on a real-looking company name: nothing is posted.
+      // Async: the fake Tally runs in this process and must keep answering.
+      const cli = await runNode([
+        path.join(ROOT, "tools/tally-verify/verify.ts"),
+        "--import-check",
+        "--url",
+        tally.url,
+        "--company",
+        "Sharma Distributors",
+        "--report",
+        dir,
+      ]);
+      assert.equal(cli.status, 0, cli.stderr);
+      assert.match(
+        cli.stdout,
+        /Stock items: 2 · unit 2\/2 · HSN 1\/2 · GST rate 1\/2 · group 1\/2/,
+      );
+      assert.match(
+        cli.stdout,
+        /Sundry Debtors: 1 · GSTIN 1\/1 · state 1\/1 · address 0\/1 · mobile 0\/1/,
+      );
+      for (const f of ["stock-items.xml", "debtors.xml", "parsed.json"])
+        assert.ok(existsSync(path.join(dir, f)), f);
+      assert.equal(tally.vouchers.length, 0, "nothing posted");
+      assert.ok(tally.requests.every((r) => r.includes("<TALLYREQUEST>Export</TALLYREQUEST>")));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await tally.close();
+    }
+    const broken = await checkImport({
+      company: "X",
+      post: async () => "<RESPONSE>nope</RESPONSE>",
+    });
+    assert.deepEqual(broken.summary, [
+      "Stock items: Tally's answer was not a list (see stock-items.xml).",
+      "Sundry Debtors: Tally's answer was not a list (see debtors.xml).",
+    ]);
   });
 });

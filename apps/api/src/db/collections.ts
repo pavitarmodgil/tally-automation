@@ -2,6 +2,7 @@
  * Collection document types and indexes. Every query path has an index (§12 Data).
  * Ids are UUID strings so they travel through URLs and JSON unchanged.
  */
+import type { TallyDebtor, TallyStockItem } from "@tally/tally";
 import type { Collection, Db } from "mongodb";
 import type {
   CartLine,
@@ -336,6 +337,8 @@ export interface BridgeStatusDoc {
   keyPrefix?: string | undefined;
   keyCreatedAt?: Date | undefined;
   mastersRequestedAt?: Date | undefined;
+  /** The owner asked for the "Import from Tally" lists (V-1.15). */
+  importRequestedAt?: Date | undefined;
 }
 
 export interface LockDoc {
@@ -350,6 +353,14 @@ export interface MastersDoc {
   ledgers: string[];
   stockItems: Array<{ name: string; baseUnits?: string | undefined }>;
   units: string[];
+}
+
+/** The latest "Import from Tally" lists sent by the bridge. */
+export interface TallyImportDoc {
+  _id: "latest";
+  fetchedAt: Date;
+  stockItems: TallyStockItem[];
+  debtors: TallyDebtor[];
 }
 
 export interface Collections {
@@ -374,6 +385,7 @@ export interface Collections {
   bridge: Collection<BridgeStatusDoc>;
   locks: Collection<LockDoc>;
   masters: Collection<MastersDoc>;
+  tallyImport: Collection<TallyImportDoc>;
   settings: Collection<{ _id: string } & Record<string, unknown>>;
 }
 
@@ -400,6 +412,7 @@ export function collections(db: Db): Collections {
     bridge: db.collection("bridge"),
     locks: db.collection("locks"),
     masters: db.collection("masters"),
+    tallyImport: db.collection("tallyImport"),
     settings: db.collection("settings"),
   };
 }

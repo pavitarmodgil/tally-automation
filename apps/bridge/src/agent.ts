@@ -13,9 +13,15 @@ import {
   parseImportResponse,
   parseMastersResponse,
   parseVoucherExistsResponse,
+  debtorImportQuery,
+  parseDebtorImport,
+  parseStockImport,
+  stockImportQuery,
+  type TallyDebtor,
+  type TallyStockItem,
 } from "@tally/tally";
 
-export const AGENT_VERSION = "1.0.0";
+export const AGENT_VERSION = "1.1.0";
 
 export interface ClaimedJob {
   jobId: string;
@@ -42,9 +48,17 @@ export interface MastersReport {
   units: string[];
 }
 
+/** Stock items and Sundry Debtors read from Tally for "Import from Tally" (V-1.15). */
+export interface ImportReport {
+  stockItems: TallyStockItem[];
+  debtors: TallyDebtor[];
+}
+
 export interface HeartbeatReply {
   company: string;
   wantMasters: boolean;
+  /** The owner pressed "Fetch from Tally"; older APIs omit it. */
+  wantImport?: boolean | undefined;
 }
 
 /** How the agent talks to the API: over HTTPS (bridge) or in-process (direct). */
@@ -53,6 +67,7 @@ export interface BridgeApi {
   claim(max: number): Promise<ClaimedJob[]>;
   report(report: JobReport): Promise<void>;
   masters(report: MastersReport): Promise<void>;
+  importSnapshot(report: ImportReport): Promise<void>;
 }
 
 export type PostResult =
@@ -147,6 +162,17 @@ async function fetchMasters(opts: AgentOptions, company: string): Promise<Master
   };
 }
 
+async function fetchImport(opts: AgentOptions, company: string): Promise<ImportReport | null> {
+  const post = (xml: string) => postToTally(opts.tallyUrl, xml, opts.timeoutMs, opts.fetchImpl);
+  const stock = await post(stockImportQuery(company));
+  const debtors = await post(debtorImportQuery(company));
+  if (stock.kind !== "response" || debtors.kind !== "response") return null;
+  const stockItems = parseStockImport(stock.body);
+  const debtorList = parseDebtorImport(debtors.body);
+  if (!stockItems || !debtorList) return null;
+  return { stockItems, debtors: debtorList };
+}
+
 async function processJob(opts: AgentOptions, job: ClaimedJob): Promise<JobReport> {
   const post = (xml: string) => postToTally(opts.tallyUrl, xml, opts.timeoutMs, opts.fetchImpl);
   if (job.verifyBeforePost) {
@@ -198,6 +224,15 @@ export async function runOnce(
         `Sent master list (${masters.ledgers.length} ledgers, ${masters.stockItems.length} stock items).`,
       );
     }
+  }
+  if (hb.wantImport) {
+    const snapshot = await fetchImport(opts, hb.company);
+    if (snapshot) {
+      await opts.api.importSnapshot(snapshot);
+      log(
+        `Sent import list (${snapshot.stockItems.length} stock items, ${snapshot.debtors.length} debtors).`,
+      );
+    } else log("Could not read the import list from Tally; will try again.");
   }
   const jobs = await opts.api.claim(opts.batch ?? 10);
   const reports: JobReport[] = [];

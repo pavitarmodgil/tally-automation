@@ -22,6 +22,7 @@ import {
   isValidStateCode,
   stateName,
   validateGstin,
+  stateCodeFromName,
 } from "../src/gstin.ts";
 
 describe("GSTIN", () => {
@@ -122,5 +123,26 @@ describe("IST and financial-year dates", () => {
   });
   it("formats dates for people", () => {
     assert.equal(formatIsoDate("2026-03-31"), "31 Mar 2026");
+  });
+});
+
+describe("stateCodeFromName", () => {
+  it("maps Tally state names to GST codes, ignoring case, spacing and &", () => {
+    assert.equal(stateCodeFromName("Maharashtra"), "27");
+    assert.equal(stateCodeFromName("  tamil nadu "), "33");
+    assert.equal(stateCodeFromName("Jammu & Kashmir"), "01");
+    assert.equal(stateCodeFromName("Andhra Pradesh"), "37");
+    assert.equal(stateCodeFromName("Dadra & Nagar Haveli and Daman & Diu"), "26");
+    assert.equal(stateCodeFromName("Andaman & Nicobar Islands"), "35");
+  });
+  it("knows older names and rejects unknown ones", () => {
+    assert.equal(stateCodeFromName("Orissa"), "21");
+    assert.equal(stateCodeFromName("Pondicherry"), "34");
+    assert.equal(stateCodeFromName("Uttaranchal"), "05");
+    assert.equal(stateCodeFromName("New Delhi"), "07");
+    assert.equal(stateCodeFromName("Daman and Diu"), "26");
+    assert.equal(stateCodeFromName("Atlantis"), undefined);
+    assert.equal(stateCodeFromName(""), undefined);
+    assert.equal(stateCodeFromName(undefined), undefined);
   });
 });

@@ -68,6 +68,42 @@ export function isValidStateCode(code: string): boolean {
   return STATE_BY_CODE.has(code);
 }
 
+/** Lower-case letters only, "&" read as "and" (Tally writes "Jammu & Kashmir"). */
+function stateKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z]/g, "");
+}
+
+/** Older or informal names Tally companies still carry. */
+const STATE_ALIASES: Record<string, string> = {
+  orissa: "21",
+  pondicherry: "34",
+  uttaranchal: "05",
+  newdelhi: "07",
+  nctofdelhi: "07",
+  andamanandnicobar: "35",
+  dadraandnagarhaveli: "26",
+  damananddiu: "26",
+};
+
+const STATE_BY_KEY = new Map<string, string>([
+  ...GST_STATES.filter((s) => s.code !== "25" && s.code !== "28").map(
+    (s) => [stateKey(s.name), s.code] as [string, string],
+  ),
+  ...Object.entries(STATE_ALIASES),
+]);
+
+/**
+ * GST state code for a state name as Tally stores it ("Maharashtra", "Jammu & Kashmir",
+ * "Orissa"). Case, spacing and "&" do not matter. Unknown names give undefined.
+ */
+export function stateCodeFromName(name: string | undefined): string | undefined {
+  if (!name) return undefined;
+  return STATE_BY_KEY.get(stateKey(name));
+}
+
 export function gstinCheckChar(first14: string): string {
   let sum = 0;
   for (let i = 0; i < 14; i++) {

@@ -10,6 +10,7 @@ import { HttpBridgeApi, runOnce } from "@tally/bridge";
 import { startFakeTally, type FakeTally } from "@tally/fake-tally";
 import type { SimOutbound } from "@tally/whatsapp";
 import { rotateBridgeKey } from "../../apps/api/src/services/sync.ts";
+import { importView, requestImport } from "../../apps/api/src/services/tally-import.ts";
 import {
   Client,
   TestClock,
@@ -34,7 +35,10 @@ describe("end to end: WhatsApp → order → Tally → receipt", () => {
     tally = await startFakeTally();
     t = await startTestServer({ ACCOUNTING_MODE: "tally", TALLY_TRANSPORT: "bridge" }, { clock });
     const seeded = await seedDemo(t.ctx);
-    Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames));
+    Object.assign(
+      tally.masters,
+      demoTallyMasters(seeded.ledgerNames, Object.values(seeded.customers)),
+    );
     const key = await rotateBridgeKey(t.ctx, { kind: "system", id: "e2e", name: "E2E" });
     const api = new HttpBridgeApi(t.url, key);
     bridge = () => runOnce({ api, tallyUrl: tally.url, timeoutMs: 2_000 });
@@ -180,5 +184,28 @@ describe("end to end: WhatsApp → order → Tally → receipt", () => {
       1,
       "exactly one voucher in Tally",
     );
+  });
+
+  it("import from Tally over the bridge shows the demo company's differences", async () => {
+    await requestImport(t.ctx, { kind: "system", id: "e2e", name: "E2E" });
+    await bridge();
+    const v = await importView(t.ctx);
+    assert.equal(v.waiting, false);
+    const rows = (s: typeof v.items) => s.rows.map((r) => `${r.status}:${r.name}`);
+    assert.deepEqual(rows(v.items), [
+      "changed:GreenPeas_1Kg",
+      "new:Kulfi_KesarPista_60ml",
+      "new:VegBurgerPatty_1Kg",
+    ]);
+    assert.deepEqual(rows(v.customers), [
+      "changed:Sunrise Bakery",
+      "new:Corner Kirana",
+      "new:Kaveri Restaurant",
+      "new:Shree Sai Caterers",
+    ]);
+    assert.deepEqual(v.customers.missing, ["Corner Kirana Stores"]);
+    const corner = v.customers.rows.find((r) => r.name === "Corner Kirana");
+    assert.equal(corner?.similarTo, "Corner Kirana Stores");
+    assert.equal(v.customers.same, 4);
   });
 });

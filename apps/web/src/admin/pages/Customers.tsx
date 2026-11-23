@@ -37,7 +37,7 @@ export interface CustomerFull {
 }
 
 export function CustomersPage() {
-  const { can } = useAdmin();
+  const { me, can } = useAdmin();
   const { search, navigate } = useRouter();
   const tab = search.get("tab") === "registrations" ? "registrations" : "customers";
   const [q, setQ] = useState("");
@@ -59,6 +59,11 @@ export function CustomersPage() {
               Export CSV
             </a>
             <Button onClick={() => setImporting(true)}>Import CSV</Button>
+            {me.accountingMode === "tally" ? (
+              <Link className="btn" to="/admin/import">
+                Import from Tally
+              </Link>
+            ) : null}
           </>
         ) : null}
       </PageHeader>

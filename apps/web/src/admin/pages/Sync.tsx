@@ -69,6 +69,11 @@ export function SyncPage() {
     <>
       <PageHeader title="Accounting sync">
         <Button onClick={state.reload}>Refresh</Button>
+        {can("catalog.manage") ? (
+          <Link className="btn" to="/admin/import">
+            Import from Tally
+          </Link>
+        ) : null}
         {can("sync.retry") ? (
           <Button
             onClick={() =>

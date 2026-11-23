@@ -8,6 +8,7 @@ import type { AppContext } from "../context.ts";
 import { runReminders } from "./reminders.ts";
 import { getSettings } from "./settings.ts";
 import { claimJobs, expireLeases, heartbeat, reportJob, storeMasters } from "./sync.ts";
+import { storeImport } from "./tally-import.ts";
 
 /** Take (or renew) a named lock for `ttlMs`. True when this instance holds it. */
 export async function acquireLock(ctx: AppContext, name: string, ttlMs: number): Promise<boolean> {
@@ -63,6 +64,7 @@ export function inProcessBridgeApi(ctx: AppContext): BridgeApi {
       await reportJob(ctx, r);
     },
     masters: (m) => storeMasters(ctx, m),
+    importSnapshot: (r) => storeImport(ctx, r),
   };
 }
 

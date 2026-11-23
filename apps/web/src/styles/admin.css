@@ -491,3 +491,89 @@ table.data tbody tr.is-active {
     padding: var(--s2);
   }
 }
+
+/* Import from Tally (V-1.15) */
+.imp-head h2 {
+  margin: 0;
+}
+.imp-all {
+  gap: var(--s2);
+  min-height: 44px;
+  font-weight: 600;
+}
+.imp-row {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  padding: var(--s3) 0;
+}
+.imp-row input[type="checkbox"],
+.imp-all input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.imp-row label {
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.imp-row.blocked label {
+  cursor: default;
+}
+.imp-name {
+  font-weight: 600;
+}
+.imp-detail {
+  display: block;
+  margin-top: 2px;
+}
+.warn-text {
+  color: var(--review-ink);
+}
+.imp-missing summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  list-style: none;
+  color: var(--review-ink);
+}
+.imp-missing summary::-webkit-details-marker {
+  display: none;
+}
+.imp-missing .chev {
+  transition: transform var(--t);
+}
+.imp-missing[open] .chev {
+  transform: rotate(90deg);
+}
+.imp-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 6%);
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

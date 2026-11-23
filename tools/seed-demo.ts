@@ -2,7 +2,7 @@
  * Fictional demo data for "Demo Frozen Foods" (§17.7). Phone numbers are clearly fake
  * (+91 90000 000xx). Demo credentials live only here and are refused in production.
  */
-import { gstinCheckChar } from "@tally/core";
+import { gstinCheckChar, stateName } from "@tally/core";
 import {
   approveOrder,
   claimPayment,
@@ -188,8 +188,32 @@ const ITEMS = [
   },
 ] as const;
 
-/** Every name the fake Tally must know so demo vouchers import cleanly. */
-export function demoTallyMasters(customerLedgers: string[]) {
+/**
+ * Every name the fake Tally must know so demo vouchers import cleanly. With the seeded
+ * customers it also carries the Sundry Debtors details for "Import from Tally": mostly the
+ * same as the app, plus a few differences worth showing (a pincode, a changed HSN, two new
+ * items, two new parties).
+ */
+export function demoTallyMasters(customerLedgers: string[], customers: CustomerDoc[] = []) {
+  const ledgerOf = (c: CustomerDoc) =>
+    c.tallyLedgerName === "Corner Kirana Stores" ? "Corner Kirana" : c.tallyLedgerName;
+  const debtors = [
+    ...customers.map((c) => ({
+      name: ledgerOf(c),
+      gstin: c.gstin,
+      state: stateName(c.stateCode),
+      address: c.address ? [c.address] : [],
+      pincode: c.tallyLedgerName === "Sunrise Bakery" ? "411001" : undefined,
+    })),
+    {
+      name: "Kaveri Restaurant",
+      gstin: fictionalGstin("27", "AAFCK7777G"),
+      state: "Maharashtra",
+      address: ["Aundh, Pune"],
+      mobile: "90000 00021",
+    },
+    { name: "Shree Sai Caterers", state: "Maharashtra", address: ["Wakad, Pune"] },
+  ];
   return {
     company: DEMO_COMPANY,
     ledgers: [
@@ -202,7 +226,31 @@ export function demoTallyMasters(customerLedgers: string[]) {
       "HDFC Bank",
       ...customerLedgers,
     ],
-    stockItems: ITEMS.map((i) => ({ name: i.tallyName, baseUnits: i.unit })),
+    stockItems: [
+      ...ITEMS.map((i) => ({
+        name: i.tallyName,
+        baseUnits: i.unit,
+        group: i.cat,
+        // Tally has the full 8-digit HSN for peas; the app still has 4 digits.
+        hsn: i.key === "peas" ? "07102100" : i.hsn,
+        gstRateBp: i.gst,
+      })),
+      {
+        name: "Kulfi_KesarPista_60ml",
+        baseUnits: "pcs",
+        group: "Kulfi",
+        hsn: "2105",
+        gstRateBp: 500,
+      },
+      {
+        name: "VegBurgerPatty_1Kg",
+        baseUnits: "PKT",
+        group: "Frozen snacks",
+        hsn: "2106",
+        gstRateBp: 1800,
+      },
+    ],
+    debtors: customers.length ? debtors : undefined,
     units: ["pcs", "PKT"],
     voucherTypes: ["Sales", "Receipt"],
   };

@@ -14,10 +14,11 @@ import {
   storeMasters,
   verifyBridgeKey,
 } from "../services/sync.ts";
+import { storeImport } from "../services/tally-import.ts";
 
 export function bridgeRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
   const router = Router();
-  for (const p of ["heartbeat", "claim", "report", "masters"]) {
+  for (const p of ["heartbeat", "claim", "report", "masters", "import"]) {
     registry.push({ method: "POST", path: `/api/bridge/${p}`, access: { kind: "bridge" } });
   }
 
@@ -77,6 +78,39 @@ export function bridgeRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
       })
       .parse(req.body);
     await storeMasters(ctx, body);
+    res.json({ ok: true });
+  });
+
+  router.post("/import", async (req, res) => {
+    const text = (max: number) => z.string().max(max).optional();
+    const body = z
+      .object({
+        stockItems: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(200),
+              group: text(200),
+              unit: text(40),
+              hsn: text(20),
+              gstRateBp: z.number().int().min(0).max(10_000).optional(),
+            }),
+          )
+          .max(20_000),
+        debtors: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(200),
+              gstin: text(20),
+              stateName: text(80),
+              address: text(1_000),
+              pincode: text(12),
+              mobile: text(40),
+            }),
+          )
+          .max(20_000),
+      })
+      .parse(req.body);
+    await storeImport(ctx, body);
     res.json({ ok: true });
   });
 

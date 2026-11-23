@@ -135,6 +135,8 @@ Names must match **exactly**, including case and spaces. After the bridge is con
 | Stock items, with their units | Stock Items / Units | Catalog → item's "Tally stock name" and "Tally unit (exact)" |
 | Voucher types `Sales` and `Receipt` (or your own names) | — | Settings → Accounting → voucher types |
 
+**Import from Tally** (Catalog or Customers → Import from Tally) saves typing the catalog and customers again. The bridge reads stock items (base unit, HSN, GST rate, stock group) and the ledgers under Sundry Debtors (GSTIN, state, address, mobile) on its next round. The page shows what is new, what changed and what the app has that Tally doesn't; only the rows you tick are imported. New items arrive hidden from customers with price 0 until you set a price. A new Tally name that looks like an existing app name ("Corner Kirana" vs "Corner Kirana Stores") is flagged and not ticked, because fixing the name is usually right. Nothing in Tally changes and nothing in the app is deleted. Needs bridge 1.1 or later. The two export queries are unverified on real Tally: `npm run tally:verify -- --import-check` checks them read-only (tools/tally-verify/README.md).
+
 Also in Settings → Accounting:
 - **company**: the exact company name open in Tally;
 - **bill-wise**: on or off;

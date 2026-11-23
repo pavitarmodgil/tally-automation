@@ -2,7 +2,14 @@
  * The bridge's HTTPS client for /api/bridge/*. Authenticated with the bridge API key
  * (generated and rotated in Settings → Accounting; stored hashed on the server).
  */
-import type { BridgeApi, ClaimedJob, HeartbeatReply, JobReport, MastersReport } from "./agent.ts";
+import type {
+  BridgeApi,
+  ClaimedJob,
+  HeartbeatReply,
+  ImportReport,
+  JobReport,
+  MastersReport,
+} from "./agent.ts";
 
 export class BridgeHttpError extends Error {
   readonly status: number;
@@ -64,5 +71,9 @@ export class HttpBridgeApi implements BridgeApi {
 
   async masters(report: MastersReport): Promise<void> {
     await this.#post("masters", report);
+  }
+
+  async importSnapshot(report: ImportReport): Promise<void> {
+    await this.#post("import", report);
   }
 }

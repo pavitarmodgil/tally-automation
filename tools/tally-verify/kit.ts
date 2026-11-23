@@ -18,6 +18,12 @@ import {
   buildReceiptVoucherXml,
   buildSalesVoucherXml,
   childText,
+  debtorImportQuery,
+  parseDebtorImport,
+  parseStockImport,
+  stockImportQuery,
+  type TallyDebtor,
+  type TallyStockItem,
   el,
   findAll,
   parseImportResponse,
@@ -689,6 +695,37 @@ export function renderReport(
     `Expected: TV Party ledgers on **Dr**, TV Sales ledgers on **Cr**, TV CGST/SGST/IGST on **Cr**.`,
   );
   return lines.join("\n") + "\n";
+}
+
+export interface ImportCheck {
+  stockItems: TallyStockItem[] | null;
+  debtors: TallyDebtor[] | null;
+  rawStock: string;
+  rawDebtors: string;
+  /** One line per list: how many rows, and how many carry each field. */
+  summary: string[];
+}
+
+/**
+ * Read-only: run the two "Import from Tally" queries (V-1.15) and say how much of each
+ * field came through. Safe on the real company; nothing is posted.
+ */
+export async function checkImport(o: { company: string; post: Post }): Promise<ImportCheck> {
+  const rawStock = await o.post(stockImportQuery(o.company));
+  const rawDebtors = await o.post(debtorImportQuery(o.company));
+  const stockItems = parseStockImport(rawStock);
+  const debtors = parseDebtorImport(rawDebtors);
+  const has = <T>(list: T[], pick: (t: T) => unknown) =>
+    `${list.filter((t) => pick(t) !== undefined && pick(t) !== "").length}/${list.length}`;
+  const summary = [
+    stockItems
+      ? `Stock items: ${stockItems.length} · unit ${has(stockItems, (s) => s.unit)} · HSN ${has(stockItems, (s) => s.hsn)} · GST rate ${has(stockItems, (s) => s.gstRateBp)} · group ${has(stockItems, (s) => s.group)}`
+      : "Stock items: Tally's answer was not a list (see stock-items.xml).",
+    debtors
+      ? `Sundry Debtors: ${debtors.length} · GSTIN ${has(debtors, (d) => d.gstin)} · state ${has(debtors, (d) => d.stateName)} · address ${has(debtors, (d) => d.address)} · mobile ${has(debtors, (d) => d.mobile)}`
+      : "Sundry Debtors: Tally's answer was not a list (see debtors.xml).",
+  ];
+  return { stockItems, debtors, rawStock, rawDebtors, summary };
 }
 
 /** Read-only: print how Tally recorded existing vouchers (e.g. the legacy app's three from 2026-03-29). */

@@ -34,6 +34,7 @@ import { CustomerDetailPage, CustomersPage } from "./pages/Customers.tsx";
 import { CatalogPage } from "./pages/Catalog.tsx";
 import { PriceListsPage } from "./pages/PriceLists.tsx";
 import { SyncPage } from "./pages/Sync.tsx";
+import { TallyImportPage } from "./pages/TallyImport.tsx";
 import { SettingsPage } from "./pages/Settings.tsx";
 import { UsersPage } from "./pages/Users.tsx";
 import { PickingPage } from "./pages/Picking.tsx";
@@ -289,6 +290,7 @@ export default function AdminApp() {
               { path: "/admin/prices", render: () => <PriceListsPage /> },
               { path: "/admin/picking", render: () => <PickingPage /> },
               { path: "/admin/sync", render: () => <SyncPage /> },
+              { path: "/admin/import", render: () => <TallyImportPage /> },
               { path: "/admin/settings", render: () => <SettingsPage /> },
               { path: "/admin/users", render: () => <UsersPage /> },
               { path: "/admin/audit", render: () => <AuditPage /> },

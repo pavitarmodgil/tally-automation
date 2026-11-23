@@ -25,6 +25,7 @@ import type { Settings } from "../settings.ts";
 import { audit } from "./audit.ts";
 import { constantTimeEqual, newToken, sha256 } from "./crypto.ts";
 import { getSettings } from "./settings.ts";
+import { importWanted } from "./tally-import.ts";
 
 export const LEASE_MS = 2 * 60_000;
 export const MAX_CHECK_FAILURES = 5;
@@ -475,15 +476,22 @@ export async function heartbeat(
     },
     { upsert: true },
   );
-  const [settings, masters] = await Promise.all([
+  const [settings, masters, imported] = await Promise.all([
     getSettings(ctx),
     ctx.col.masters.findOne({ _id: "tally" }),
+    before?.importRequestedAt
+      ? ctx.col.tallyImport.findOne({ _id: "latest" }, { projection: { fetchedAt: 1 } })
+      : null,
   ]);
   const stale = !masters || now.getTime() - masters.fetchedAt.getTime() > MASTERS_MAX_AGE_MS;
   const requested = Boolean(
     before?.mastersRequestedAt && (!masters || before.mastersRequestedAt > masters.fetchedAt),
   );
-  return { company: settings.accounting.company, wantMasters: stale || requested };
+  return {
+    company: settings.accounting.company,
+    wantMasters: stale || requested,
+    wantImport: importWanted(before, imported?.fetchedAt),
+  };
 }
 
 export async function storeMasters(ctx: AppContext, report: MastersReport): Promise<void> {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { bpToPercent, parseRupees, percentToBp, toDecimalString, unitNames } from "@tally/core";
 import { Button, Field, Sheet, useToast } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
+import { Link } from "../../lib/router.tsx";
 import { Loaded, PageHeader, errorText, rupees, useAdmin, useLoad } from "../lib.tsx";
 import { CsvImport } from "./Customers.tsx";
 
@@ -32,7 +33,7 @@ interface Category {
 }
 
 export function CatalogPage() {
-  const { can } = useAdmin();
+  const { me, can } = useAdmin();
   const toast = useToast();
   const items = useLoad<{ items: Item[] }>("/api/admin/items");
   const cats = useLoad<{ categories: Category[] }>("/api/admin/categories");
@@ -61,6 +62,11 @@ export function CatalogPage() {
               Export CSV
             </a>
             <Button onClick={() => setImporting(true)}>Import CSV</Button>
+            {me.accountingMode === "tally" ? (
+              <Link className="btn" to="/admin/import">
+                Import from Tally
+              </Link>
+            ) : null}
           </>
         ) : null}
       </PageHeader>

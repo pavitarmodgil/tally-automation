@@ -81,6 +81,16 @@ npm run tally:verify -- --inspect --url http://<tally-pc>:9000 --company "<your 
 
 It prints each ledger with Dr/Cr. If the customer is on **Cr**, those three vouchers recorded the sale on the wrong side and should be corrected in Tally by hand.
 
+## Your real company: Import from Tally (read-only)
+
+"Import from Tally" (Catalog → Import from Tally) reads stock items (unit, HSN, GST rate, group) and the ledgers under Sundry Debtors (GSTIN, state, address, mobile). Tally has stored these fields in two shapes over the years; the parsers accept both, but neither has been checked against a real Tally yet. To check without changing anything:
+
+```powershell
+npm run tally:verify -- --import-check --url http://<tally-pc>:9000 --company "<your company>"
+```
+
+It prints how many rows came back and how many carry each field (for example `HSN 212/240`), and saves Tally's raw answers plus what the app read from them (`parsed.json`) in a `tally-import-check-…` folder. Compare a few rows with Tally. If a field you know is filled shows `0/…`, send the folder's XML to whoever maintains the app: it holds your business data, so share it privately.
+
 ## Files
 
 | File | What |

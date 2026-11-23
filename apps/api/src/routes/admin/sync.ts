@@ -1,7 +1,8 @@
 import type { Router } from "express";
 import { z } from "zod";
+import { can } from "@tally/core";
 import type { AppContext } from "../../context.ts";
-import { notFound } from "../../http/errors.ts";
+import { forbidden, notFound } from "../../http/errors.ts";
 import { staffRoutes, type RouteInfo } from "../../http/guard.ts";
 import {
   renderJobXml,
@@ -11,6 +12,7 @@ import {
   rotateBridgeKey,
   syncOverview,
 } from "../../services/sync.ts";
+import { applyImport, importView, requestImport } from "../../services/tally-import.ts";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -66,6 +68,23 @@ export function syncRoutes(ctx: AppContext, router: Router, registry: RouteInfo[
   r.post("/sync/masters/refresh", "sync.retry", async (_req, res) => {
     await requestMasters(ctx);
     res.json({ ok: true });
+  });
+
+  r.get("/tally-import", "catalog.manage", async (_req, res) => {
+    res.json(await importView(ctx));
+  });
+
+  r.post("/tally-import/request", "catalog.manage", async (req, res) => {
+    await requestImport(ctx, req.actor!);
+    res.status(202).json(await importView(ctx));
+  });
+
+  r.post("/tally-import/apply", "catalog.manage", async (req, res) => {
+    const names = z.array(z.string().min(1).max(200)).max(20_000).default([]);
+    const body = z.object({ items: names, customers: names }).parse(req.body);
+    if (body.customers.length && !can(req.staff!.role, "customers.manage"))
+      throw forbidden("Importing customers needs the customers.manage permission.");
+    res.json(await applyImport(ctx, req.actor!, body));
   });
 
   r.post("/sync/bridge-key", "bridge.manage", async (req, res) => {

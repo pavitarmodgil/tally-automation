@@ -57,7 +57,7 @@ const running = await startServer(config, { logger: createLogger(config.LOG_LEVE
 console.log("Loading fictional demo data…");
 const seeded = await seedDemo(running.ctx);
 // The fake Tally knows exactly the demo company's masters (like a set-up Tally company would).
-Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames));
+Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames, Object.values(seeded.customers)));
 const link = await issueOrderLink(
   running.ctx,
   { kind: "system", id: "demo", name: "Demo" },

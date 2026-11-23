@@ -7,6 +7,9 @@
  *                                          company, read back, print the verdict, save a report
  *   --inspect --url … --company "<real company>" --from 2025-04-01 [--to …] [--numbers A,B]
  *                                          READ-ONLY: show how Tally recorded existing vouchers
+ *   --import-check --url … --company "<real company>" [--report <dir>]
+ *                                          READ-ONLY: run the "Import from Tally" queries and save
+ *                                          Tally's answers so the parsers can be checked
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -15,6 +18,7 @@ import { isIsoDate, type IsoDate } from "@tally/core";
 import { REPO_ROOT } from "@tally/api";
 import {
   buildMastersXml,
+  checkImport,
   httpPost,
   inspectVouchers,
   looksLikeTestCompany,
@@ -31,6 +35,7 @@ const { values: a } = parseArgs({
     date: { type: "string", default: "2026-03-31" },
     write: { type: "string" },
     inspect: { type: "boolean", default: false },
+    "import-check": { type: "boolean", default: false },
     from: { type: "string" },
     to: { type: "string" },
     numbers: { type: "string" },
@@ -124,38 +129,60 @@ if (a.inspect) {
   process.exit(0);
 }
 
-if (!looksLikeTestCompany(company) && !a["i-am-sure-this-is-a-test-company"]) {
-  fail(
-    `Refusing to post to "${company}": the name doesn't look like a test company.\n` +
-      `Create a separate company in Tally (e.g. "Demo Frozen Foods Verify") and pass --company with its exact name.\n` +
-      `Use --inspect for read-only checks on your real company.`,
-  );
-}
-
-console.log(
-  `Tally verification kit → ${a.url}, company "${company}", voucher date ${voucherDate}, run ${prefix}`,
-);
-const report = await runVerification({
-  company,
-  date: voucherDate,
-  prefix,
-  post,
-  importMasters: !a["skip-masters"],
-  samples: a["skip-samples"] ? [] : samples,
-  log: (l) => console.log(l),
-});
-const md = renderReport(report, {
-  url: a.url!,
-  company,
-  date: voucherDate,
-  at: new Date().toISOString(),
-});
-const out = path.resolve(a.report ?? `tally-verify-report-${prefix}.md`);
-writeFileSync(out, md);
-console.log(`\nVERDICT: ${report.verdict.message}`);
-for (const r of report.results)
+if (a["import-check"]) {
   console.log(
-    `  ${r.convention.padEnd(12)} trial balance: ${r.trialBalance.padEnd(9)} day book: ${r.dayBook}`,
+    `Read-only: reading stock items and Sundry Debtors of "${company}" like Import from Tally does.`,
   );
-console.log(`\nFull report: ${out}`);
-process.exit(report.verdict.kind === "one" || report.verdict.kind === "both" ? 0 : 1);
+  const check = await checkImport({ company, post });
+  for (const line of check.summary) console.log(`  ${line}`);
+  const dir = path.resolve(a.report ?? `tally-import-check-${prefix}`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "stock-items.xml"), check.rawStock);
+  writeFileSync(path.join(dir, "debtors.xml"), check.rawDebtors);
+  writeFileSync(
+    path.join(dir, "parsed.json"),
+    JSON.stringify({ stockItems: check.stockItems, debtors: check.debtors }, null, 2),
+  );
+  console.log(`\nSaved Tally's answers and what we read from them to ${dir}.`);
+  console.log(
+    "Compare a few rows of parsed.json with Tally. The folder holds your business data: keep it private.",
+  );
+  // Not process.exit(): on Windows that can abort while fetch's sockets are closing.
+  process.exitCode = check.stockItems && check.debtors ? 0 : 1;
+} else {
+  if (!looksLikeTestCompany(company) && !a["i-am-sure-this-is-a-test-company"]) {
+    fail(
+      `Refusing to post to "${company}": the name doesn't look like a test company.\n` +
+        `Create a separate company in Tally (e.g. "Demo Frozen Foods Verify") and pass --company with its exact name.\n` +
+        `Use --inspect for read-only checks on your real company.`,
+    );
+  }
+
+  console.log(
+    `Tally verification kit → ${a.url}, company "${company}", voucher date ${voucherDate}, run ${prefix}`,
+  );
+  const report = await runVerification({
+    company,
+    date: voucherDate,
+    prefix,
+    post,
+    importMasters: !a["skip-masters"],
+    samples: a["skip-samples"] ? [] : samples,
+    log: (l) => console.log(l),
+  });
+  const md = renderReport(report, {
+    url: a.url!,
+    company,
+    date: voucherDate,
+    at: new Date().toISOString(),
+  });
+  const out = path.resolve(a.report ?? `tally-verify-report-${prefix}.md`);
+  writeFileSync(out, md);
+  console.log(`\nVERDICT: ${report.verdict.message}`);
+  for (const r of report.results)
+    console.log(
+      `  ${r.convention.padEnd(12)} trial balance: ${r.trialBalance.padEnd(9)} day book: ${r.dayBook}`,
+    );
+  console.log(`\nFull report: ${out}`);
+  process.exitCode = report.verdict.kind === "one" || report.verdict.kind === "both" ? 0 : 1;
+}

@@ -5,7 +5,7 @@
 import { toTallyDate, type IsoDate } from "@tally/core";
 import { el, serializeXml, type XmlNode } from "./xml.ts";
 
-function collectionRequest(
+export function collectionRequest(
   id: string,
   company: string,
   collection: XmlNode,

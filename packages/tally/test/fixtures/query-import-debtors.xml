@@ -1,0 +1,26 @@
+<ENVELOPE>
+ <HEADER>
+  <VERSION>1</VERSION>
+  <TALLYREQUEST>Export</TALLYREQUEST>
+  <TYPE>Collection</TYPE>
+  <ID>TA Import Debtors</ID>
+ </HEADER>
+ <BODY>
+  <DESC>
+   <STATICVARIABLES>
+    <SVCURRENTCOMPANY>Demo Frozen Foods</SVCURRENTCOMPANY>
+    <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+   </STATICVARIABLES>
+   <TDL>
+    <TDLMESSAGE>
+     <COLLECTION NAME="TA Import Debtors" ISMODIFY="No">
+      <TYPE>Ledger</TYPE>
+      <CHILDOF>$$GroupSundryDebtors</CHILDOF>
+      <BELONGSTO>Yes</BELONGSTO>
+      <FETCH>Name, Parent, PartyGSTIN, LedStateName, Address, PinCode, LedgerMobile, LedgerPhone, LedGSTRegDetails, LedMailingDetails</FETCH>
+     </COLLECTION>
+    </TDLMESSAGE>
+   </TDL>
+  </DESC>
+ </BODY>
+</ENVELOPE>

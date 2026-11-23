@@ -13,6 +13,7 @@ import {
   startAgent,
   type BridgeApi,
   type ClaimedJob,
+  type ImportReport,
   type JobReport,
   type MastersReport,
 } from "../src/index.ts";
@@ -79,10 +80,15 @@ class FakeApi implements BridgeApi {
   reports: JobReport[] = [];
   heartbeats: Array<{ tallyReachable: boolean }> = [];
   mastersSeen: MastersReport | null = null;
+  importSeen: ImportReport | null = null;
   wantMasters = false;
+  wantImport = false;
   async heartbeat(input: { agentVersion: string; tallyReachable: boolean }) {
     this.heartbeats.push(input);
-    return { company: COMPANY, wantMasters: this.wantMasters };
+    return { company: COMPANY, wantMasters: this.wantMasters, wantImport: this.wantImport };
+  }
+  async importSnapshot(r: ImportReport) {
+    this.importSeen = r;
   }
   async claim(max: number) {
     return this.queue.splice(0, max);
@@ -103,7 +109,25 @@ describe("bridge agent against fake Tally", () => {
       masters: {
         company: COMPANY,
         ledgers: ["Sales", "CGST", "SGST", "Sunrise Bakery"],
-        stockItems: [{ name: "Kulfi_Punjabi_60ml", baseUnits: "pcs" }],
+        stockItems: [
+          {
+            name: "Kulfi_Punjabi_60ml",
+            baseUnits: "pcs",
+            group: "Kulfi",
+            hsn: "2105",
+            gstRateBp: 500,
+          },
+        ],
+        debtors: [
+          {
+            name: "Sunrise Bakery",
+            gstin: "27AAPFU0939F1ZV",
+            state: "Maharashtra",
+            address: ["Shop 4, FC Road", "Pune"],
+            pincode: "411005",
+            mobile: "9820000001",
+          },
+        ],
       },
     });
   });
@@ -188,6 +212,41 @@ describe("bridge agent against fake Tally", () => {
     assert.ok(api.mastersSeen?.ledgers.includes("Sunrise Bakery"));
   });
 
+  it("sends the import list (stock details, Sundry Debtors) when the API asks", async () => {
+    api.wantImport = true;
+    const logs: string[] = [];
+    await runOnce({ api, tallyUrl: tally.url, log: (m) => logs.push(m) });
+    assert.deepEqual(api.importSeen, {
+      stockItems: [
+        { name: "Kulfi_Punjabi_60ml", group: "Kulfi", unit: "pcs", hsn: "2105", gstRateBp: 500 },
+      ],
+      debtors: [
+        {
+          name: "Sunrise Bakery",
+          gstin: "27AAPFU0939F1ZV",
+          stateName: "Maharashtra",
+          address: "Shop 4, FC Road, Pune",
+          pincode: "411005",
+          mobile: "9820000001",
+        },
+      ],
+    });
+    assert.ok(logs.some((l) => l.includes("Sent import list (1 stock items, 1 debtors)")));
+  });
+
+  it("does not send an import list when Tally answers with an error", async () => {
+    api.wantImport = true;
+    const logs: string[] = [];
+    const answer = async (input: string | URL | Request, init?: RequestInit) => {
+      const body = String(init?.body ?? "");
+      if (body.includes("TA Import")) return new Response("<RESPONSE>Unknown request</RESPONSE>");
+      return fetch(input, init);
+    };
+    await runOnce({ api, tallyUrl: tally.url, fetchImpl: answer, log: (m) => logs.push(m) });
+    assert.equal(api.importSeen, null);
+    assert.ok(logs.some((l) => l.includes("Could not read the import list")));
+  });
+
   it("startAgent loops until stopped and backs off on API errors", async () => {
     const logs: string[] = [];
     let calls = 0;
@@ -201,6 +260,7 @@ describe("bridge agent against fake Tally", () => {
       claim: async () => [],
       report: async () => {},
       masters: async () => {},
+      importSnapshot: async () => {},
     };
     const agent = startAgent({
       api: flaky,
@@ -225,6 +285,7 @@ describe("bridge agent against fake Tally", () => {
         api: {
           heartbeat: async () => { rounds++; return { company: "X", wantMasters: false }; },
           claim: async () => [], report: async () => {}, masters: async () => {},
+          importSnapshot: async () => {},
         },
         tallyUrl: ${JSON.stringify(tally.url)},
         intervalMs: 50,
@@ -260,7 +321,7 @@ describe("HttpBridgeApi", () => {
         if (req.url === "/api/bridge/heartbeat")
           res.end(JSON.stringify({ company: COMPANY, wantMasters: false }));
         else if (req.url === "/api/bridge/claim") res.end(JSON.stringify({ jobs: [] }));
-        else if (req.url === "/api/bridge/report") res.end("");
+        else if (req.url === "/api/bridge/report" || req.url === "/api/bridge/import") res.end("");
         else if (req.url === "/api/bridge/masters") {
           res.statusCode = 401;
           res.end(JSON.stringify({ error: { message: "Bad bridge key" } }));
@@ -283,6 +344,12 @@ describe("HttpBridgeApi", () => {
     );
     assert.deepEqual(await api.claim(5), []);
     await api.report({ jobId: "j", outcome: "created" });
+    await api.importSnapshot({ stockItems: [], debtors: [] });
+    assert.deepEqual(seen.at(-1), {
+      path: "/api/bridge/import",
+      auth: "Bearer secret-key",
+      body: { stockItems: [], debtors: [] },
+    });
     await assert.rejects(
       () => api.masters({ ledgers: [], stockItems: [], units: [] }),
       (e: BridgeHttpError) => e.status === 401 && e.message === "Bad bridge key",
