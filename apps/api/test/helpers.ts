@@ -110,6 +110,11 @@ export class Client {
       if (!value || /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(c)) this.cookies.delete(name);
       else this.cookies.set(name, value);
     }
+    // Event streams never end: report the status and close (stream tests read them directly).
+    if (res.headers.get("content-type")?.startsWith("text/event-stream")) {
+      await res.body?.cancel();
+      return { status: res.status, body: undefined, headers: res.headers, text: "" };
+    }
     const text = await res.text();
     let parsed: unknown;
     try {

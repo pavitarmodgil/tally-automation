@@ -15,7 +15,8 @@ export type DomainEvent =
   | { type: "receipt.pending"; receiptId: string }
   | { type: "receipt.confirmed"; receiptId: string }
   | { type: "registration.created"; registrationId: string }
-  | { type: "help.requested"; phone: string; customerId?: string | undefined };
+  | { type: "help.requested"; phone: string; customerId?: string | undefined }
+  | { type: "sync.changed"; kind: "sales" | "receipt"; refId: string; state: string };
 
 export type Listener = (event: DomainEvent) => Promise<void>;
 
@@ -30,6 +31,16 @@ export class EventBus {
 
   on(listener: Listener): void {
     this.#listeners.push(listener);
+  }
+
+  off(listener: Listener): void {
+    const i = this.#listeners.indexOf(listener);
+    if (i >= 0) this.#listeners.splice(i, 1);
+  }
+
+  /** Number of listeners (diagnostics and tests: live streams add and remove one each). */
+  get listenerCount(): number {
+    return this.#listeners.length;
   }
 
   emit(event: DomainEvent): void {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { parseRupees, toDecimalString } from "@tally/core";
 import { Button, Field, Sheet, StatusChip, useToast } from "../../components/ui.tsx";
 import { post } from "../../lib/api.ts";
+import { useLiveReload } from "../../lib/live.ts";
 import { Link } from "../../lib/router.tsx";
 import {
   Loaded,
@@ -46,6 +47,15 @@ export function CollectionsPage() {
   );
   const pending = useLoad<{ receipts: Receipt[] }>("/api/admin/receipts?status=pending");
   const recent = useLoad<{ receipts: Receipt[] }>("/api/admin/receipts?status=confirmed");
+  useLiveReload(
+    "/api/admin/events",
+    (m) => m.type.startsWith("receipt.") || m.type === "order.approved" || Boolean(m.receiptId),
+    () => {
+      balances.reload();
+      pending.reload();
+      recent.reload();
+    },
+  );
   const [record, setRecord] = useState<Row | null>(null);
   const [adjust, setAdjust] = useState<Row | null>(null);
   const refresh = () => {

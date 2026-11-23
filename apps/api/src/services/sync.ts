@@ -145,6 +145,7 @@ async function mirrorState(
   if (job.kind === "sales")
     await ctx.col.orders.updateOne({ _id: job.refId, "sync.jobId": job._id }, su(set));
   else await ctx.col.receipts.updateOne({ _id: job.refId, "sync.jobId": job._id }, su(set));
+  ctx.events.emit({ type: "sync.changed", kind: job.kind, refId: job.refId, state });
 }
 
 function attempt(

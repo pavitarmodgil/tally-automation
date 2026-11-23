@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, ChevronRight, PlugZap } from "lucide-react";
+import { useLiveReload } from "../../lib/live.ts";
 import { Link } from "../../lib/router.tsx";
 import { Loaded, PageHeader, relative, rupees, todayIst, useAdmin, useLoad } from "../lib.tsx";
 
@@ -58,6 +59,7 @@ const weekday = (iso: string) =>
 export function InboxPage() {
   const { me, can } = useAdmin();
   const state = useLoad<Dashboard>("/api/admin/dashboard");
+  useLiveReload("/api/admin/events", () => true, state.reload);
   return (
     <>
       <PageHeader title={`Good day, ${me.user.name.split(" ")[0]}`}>

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Banknote,
+  Bell,
+  BellOff,
   ClipboardList,
   Cog,
   History,
@@ -17,7 +19,8 @@ import {
   UserCog,
   X,
 } from "lucide-react";
-import { EmptyState, OfflineBanner, ToastProvider } from "../components/ui.tsx";
+import { EmptyState, OfflineBanner, ToastProvider, useToast } from "../components/ui.tsx";
+import { useLive } from "../lib/live.ts";
 import { get, post } from "../lib/api.ts";
 import { Link, Routes, useRouter } from "../lib/router.tsx";
 import { AdminContext, type AdminMe } from "./lib.tsx";
@@ -88,6 +91,37 @@ const NAV: NavItem[] = [
   { to: "/admin/audit", label: "Audit log", icon: <History size={18} />, perm: "audit.view" },
 ];
 
+/** A short tone for new orders (Web Audio; nothing to download). */
+function beep(): void {
+  try {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ac = new Ctx();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + 0.15);
+    osc.onended = () => void ac.close();
+  } catch {
+    // No audio: the toast is enough.
+  }
+}
+
+const SOUND_KEY = "ta.admin.sound";
+function soundStored(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function Layout({
   me,
   children,
@@ -97,6 +131,24 @@ function Layout({
   children: ReactNode;
   onLogout: () => void;
 }) {
+  const toast = useToast();
+  const [sound, setSound] = useState(soundStored);
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    try {
+      window.localStorage.setItem(SOUND_KEY, next ? "1" : "0");
+    } catch {
+      // Not remembered in private windows; fine.
+    }
+    if (next) beep();
+  };
+  useLive("/api/admin/events", (msg) => {
+    if ((msg.type === "order.placed" || msg.type === "receipt.pending") && msg.text) {
+      toast(msg.text);
+      if (sound && msg.type === "order.placed") beep();
+    }
+  });
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -153,6 +205,20 @@ function Layout({
             <strong>{me.user.name}</strong>
             <div className="muted">{me.user.role}</div>
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            aria-pressed={sound}
+            onClick={toggleSound}
+            title="Play a sound when a new order arrives"
+          >
+            {sound ? (
+              <Bell size={16} aria-hidden="true" />
+            ) : (
+              <BellOff size={16} aria-hidden="true" />
+            )}{" "}
+            {sound ? "Sound on" : "Sound off"}
+          </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
             <LogOut size={16} aria-hidden="true" /> Sign out
           </button>

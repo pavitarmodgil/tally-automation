@@ -93,6 +93,14 @@ Inside the API:
 
 Services emit events (order placed, approved, …). The notification module listens and sends WhatsApp messages, so order code never waits on WhatsApp.
 
+## Live updates
+
+`GET /api/admin/events` (staff) and `GET /api/c/events` (customer) are server-sent event streams (`services/live.ts`, `lib/live.ts` on the web side). Each domain event is mapped to a small, already-authorised message:
+- staff get only what their role and salesman scope allow;
+- a customer gets only their own orders, as ids.
+
+Pages treat a message as "this changed, reload it": the inbox, orders list, order page, sync page, collections, and the customer's orders and order page. A new order also raises a toast, with an optional sound, at the order desk. Streams send `Cache-Control: no-transform`, so the gzip middleware leaves them alone, plus a keep-alive comment every 25 s. The bus is in-process, so with more than one instance a message only reaches clients of the instance that emitted it; pages still show the truth on their next load.
+
 ## Data model (MongoDB)
 
 All IDs are UUID strings. All money is integer paise. Dates are stored as UTC `Date`, plus an IST `YYYY-MM-DD` string where the business day matters. Indexes are created at start for every query path (`db/collections.ts`).

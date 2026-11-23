@@ -11,6 +11,7 @@ import {
   useToast,
 } from "../../components/ui.tsx";
 import { patch, post } from "../../lib/api.ts";
+import { useLiveReload } from "../../lib/live.ts";
 import { Link } from "../../lib/router.tsx";
 import {
   Loaded,
@@ -103,6 +104,7 @@ function OrderView({ detail, reload }: { detail: Detail; reload: () => void }) {
   const { me, can } = useAdmin();
   const toast = useToast();
   const o = detail.order;
+  useLiveReload("/api/admin/events", (m) => m.orderId === o.id, reload);
   const customer = useLoad<CustomerInfo>(
     can("customers.view") ? `/api/admin/customers/${o.customerId}` : null,
   );

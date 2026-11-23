@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, StatusChip, useToast, type Tone } from "../../components/ui.tsx";
 import { get, post } from "../../lib/api.ts";
+import { useLiveReload } from "../../lib/live.ts";
 import { Link, useRouter } from "../../lib/router.tsx";
 import { ShortcutHelp, ShortcutsButton, useShortcuts, type Shortcut } from "../shortcuts.tsx";
 import { PageHeader, errorText, fmtDateTime, rupees, useAdmin } from "../lib.tsx";
@@ -92,6 +93,11 @@ export function OrdersPage() {
     },
   ];
   const { helpOpen, setHelpOpen } = useShortcuts(shortcuts);
+  useLiveReload(
+    "/api/admin/events",
+    (m) => m.type.startsWith("order.") || (m.type === "sync.changed" && Boolean(m.orderId)),
+    () => void load(),
+  );
 
   const query = (c?: string | null) => {
     const p = new URLSearchParams({ tab, limit: "50" });

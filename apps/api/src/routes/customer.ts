@@ -29,6 +29,7 @@ import {
 import { customerCatalog, customerQuoteView, quoteFor } from "../services/quotes.ts";
 import { claimPayment, customerReceivables, paymentRequest } from "../services/receipts.ts";
 import { createSession, deleteSession, findSession } from "../services/sessions.ts";
+import { customerMessage, openStream } from "../services/live.ts";
 import { getSettings } from "../services/settings.ts";
 import { customerOrderView, receiptView } from "../services/views.ts";
 
@@ -180,6 +181,12 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
       source: "web",
     });
     res.status(created ? 201 : 200).json({ order: customerOrderView(order) });
+  });
+
+  add("GET", "/events");
+  router.get("/events", authed, (req, res) => {
+    const customer = req.customer!;
+    openStream(ctx, req, res, (event) => customerMessage(ctx, customer, event));
   });
 
   add("GET", "/orders");

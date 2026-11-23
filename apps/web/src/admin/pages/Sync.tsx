@@ -1,6 +1,7 @@
 import { CheckCircle2, PlugZap } from "lucide-react";
 import { Button, StatusChip, useToast } from "../../components/ui.tsx";
 import { post } from "../../lib/api.ts";
+import { useLiveReload } from "../../lib/live.ts";
 import { Link } from "../../lib/router.tsx";
 import {
   Loaded,
@@ -48,6 +49,7 @@ export function SyncPage() {
   const { can } = useAdmin();
   const toast = useToast();
   const state = useLoad<Overview>("/api/admin/sync");
+  useLiveReload("/api/admin/events", (m) => m.type === "sync.changed", state.reload);
   const act = async (label: string, fn: () => Promise<unknown>) => {
     try {
       await fn();

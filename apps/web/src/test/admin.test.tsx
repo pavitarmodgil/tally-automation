@@ -209,6 +209,68 @@ describe("admin order detail", () => {
     });
   });
 
+  it("live: a new order shows a toast; a change to this order reloads it", async () => {
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      readonly listeners = new Map<string, Array<(e: MessageEvent<string>) => void>>();
+      closed = false;
+      readonly url: string;
+      constructor(url: string) {
+        this.url = url;
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(type: string, fn: (e: MessageEvent<string>) => void) {
+        this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+      }
+      close() {
+        this.closed = true;
+      }
+      emit(type: string, data: Record<string, unknown>) {
+        for (const fn of this.listeners.get(type) ?? [])
+          fn(new MessageEvent(type, { data: JSON.stringify({ type, ...data }) }));
+      }
+    }
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const calls = fakeApi({
+      "GET /api/admin/me": () => ({ body: ME }),
+      "GET /api/admin/orders/o1": () => ({
+        body: { order: ORDER, timeline: [], masterIssues: null },
+      }),
+      "GET /api/admin/customers/c1": () => ({
+        body: {
+          customer: {
+            id: "c1",
+            phones: [],
+            creditHold: false,
+            creditDays: 15,
+            tallyLedgerName: "Sunrise Bakery",
+          },
+          receivables: { balancePaise: 0, overduePaise: 0 },
+          creditHoldSuggestion: { suggest: false, reasons: [] },
+        },
+      }),
+    });
+    go("/admin/orders/o1");
+    render(
+      <RouterProvider>
+        <AdminApp />
+      </RouterProvider>,
+    );
+    await screen.findByRole("button", { name: "Approve" });
+    const es = FakeEventSource.all.filter((e) => e.url === "/api/admin/events");
+    expect(es.length).toBe(1);
+    act(() =>
+      es[0]!.emit("order.placed", { orderId: "o9", text: "New order #1050 from Gupta (₹500.00)" }),
+    );
+    expect(await screen.findByText("New order #1050 from Gupta (₹500.00)")).toBeTruthy();
+    const loads = () =>
+      calls.filter((c) => c.method === "GET" && c.path === "/api/admin/orders/o1").length;
+    const before = loads();
+    act(() => es[0]!.emit("sync.changed", { orderId: "o2", state: "synced" }));
+    act(() => es[0]!.emit("order.approved", { orderId: "o1" }));
+    await waitFor(() => expect(loads()).toBe(before + 1));
+  });
+
   it("keyboard: ? lists the shortcuts, r opens reject, a approves; ignored while typing", async () => {
     const calls = fakeApi({
       "GET /api/admin/me": () => ({ body: ME }),

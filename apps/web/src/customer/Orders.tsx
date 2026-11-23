@@ -14,6 +14,7 @@ import {
 } from "../components/ui.tsx";
 import { t } from "../i18n/en.ts";
 import { ApiError, get, post, store } from "../lib/api.ts";
+import { useLiveReload } from "../lib/live.ts";
 import { Link, useRouter } from "../lib/router.tsx";
 import { useSession } from "./CustomerApp.tsx";
 import { DRAFT_KEY } from "./LinkExchange.tsx";
@@ -44,6 +45,7 @@ export function OrdersPage() {
       );
   }, []);
   useEffect(load, [load]);
+  useLiveReload("/api/c/events", () => true, load);
   if (error) {
     return (
       <EmptyState title={error.message}>
@@ -115,6 +117,7 @@ export function OrderDetail({ id }: { id: string }) {
       );
   }, [id]);
   useEffect(load, [load]);
+  useLiveReload("/api/c/events", (m) => m.orderId === id, load);
 
   if (error) {
     return (
