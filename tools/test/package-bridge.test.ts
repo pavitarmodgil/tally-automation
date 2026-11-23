@@ -20,6 +20,7 @@ describe("packaged Tally Bridge (dist/tally-bridge)", () => {
   let tally: FakeTally;
   let t: TestServer;
   let child: ChildProcess | undefined;
+  let key = "";
   before(async () => {
     dir = mkdtempSync(path.join(tmpdir(), "tally-bridge-"));
     packageBridge(dir);
@@ -36,6 +37,8 @@ describe("packaged Tally Bridge (dist/tally-bridge)", () => {
     assert.equal(all.filter((f) => f.endsWith(".ts")).length, 0);
     assert.ok(all.includes(path.join("bridge", "main.js")));
     assert.ok(all.includes(".env.example") && all.includes("start-bridge.cmd"));
+    for (const s of ["install-service", "uninstall-service", "install-task", "uninstall-task"])
+      assert.ok(all.includes(path.join("scripts", `${s}.ps1`)), `scripts/${s}.ps1`);
     assert.ok(!all.some((f) => f.includes("node_modules")));
     const run = spawnSync(process.execPath, [path.join(dir, "bridge", "main.js")], {
       env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" },
@@ -52,7 +55,7 @@ describe("packaged Tally Bridge (dist/tally-bridge)", () => {
     Object.assign(tally.masters, demoTallyMasters(seeded.ledgerNames));
     const queued = await t.ctx.col.syncJobs.countDocuments({ state: "queued" });
     assert.ok(queued >= 6, "the demo seed queues sales and receipt vouchers");
-    const key = await rotateBridgeKey(t.ctx, { kind: "system", id: "test", name: "Test" });
+    key = await rotateBridgeKey(t.ctx, { kind: "system", id: "test", name: "Test" });
     child = spawn(process.execPath, [path.join(dir, "bridge", "main.js")], {
       env: {
         PATH: process.env.PATH ?? "",
@@ -86,5 +89,28 @@ describe("packaged Tally Bridge (dist/tally-bridge)", () => {
     const bridge = await t.ctx.col.bridge.findOne({ _id: "bridge" });
     assert.equal(bridge?.tallyReachable, true);
     assert.match(output, /Tally Bridge \d/);
+  });
+
+  it("--check reports each part in plain words and exits 0 or 1", async () => {
+    const check = (env: Record<string, string>) =>
+      new Promise<{ code: number | null; out: string }>((resolve) => {
+        const p = spawn(process.execPath, [path.join(dir, "bridge", "main.js"), "--check"], {
+          env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "", ...env },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let out = "";
+        p.stdout?.on("data", (b: Buffer) => (out += b.toString()));
+        p.stderr?.on("data", (b: Buffer) => (out += b.toString()));
+        p.on("exit", (code) => resolve({ code, out }));
+      });
+    const ok = await check({ BRIDGE_API_URL: t.url, BRIDGE_KEY: key, TALLY_URL: tally.url });
+    assert.equal(ok.code, 0, ok.out);
+    assert.match(ok.out, /OK\s+App answers at/);
+    assert.match(ok.out, /OK\s+Bridge key accepted \(company in the app: "Demo Frozen Foods"\)/);
+    assert.match(ok.out, /OK\s+Company "Demo Frozen Foods" is open in Tally/);
+    assert.match(ok.out, /All good\./);
+    const bad = await check({ BRIDGE_API_URL: t.url, BRIDGE_KEY: "wrong", TALLY_URL: tally.url });
+    assert.equal(bad.code, 1);
+    assert.match(bad.out, /FAIL\s+The app rejected the bridge key/);
   });
 });

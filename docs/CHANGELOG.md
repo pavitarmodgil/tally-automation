@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- Bridge: --check tests the app, key, Tally and company in plain words; optional rotating log file; PowerShell install/uninstall scripts for NSSM or Task Scheduler in the bridge package (V-2.5).
 - Export all data: a ZIP of CSVs from Settings, owner only; docs/BACKUPS.md with mongodump, Atlas notes and a restore drill (V-2.4).
 - Web tests for every data-changing button on Catalog, Users, Sync, Settings, order detail, customers and the customer's order page, plus the router and API client (21 → 40) (V-2.1).
 - Tally-offline alert on WhatsApp: once per outage during business hours, then 'connected again'; Accounting sync shows when a newer bridge is available (V-2.3).

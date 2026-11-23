@@ -173,38 +173,36 @@ The bridge is a single folder of plain JavaScript with no dependencies. It needs
    TALLY_URL=http://127.0.0.1:9000
    BRIDGE_POLL_MS=5000
    ```
-6. Double-click `start-bridge.cmd`. It prints `Tally Bridge 1.0.0: http://127.0.0.1:9000 → https://…` and one line per voucher. The Accounting sync page should show **Tally connected** within a few seconds.
+6. Check everything from a command prompt in that folder: `node bridge\main.js --check`. It tests the app address, the bridge key, Tally's HTTP server and that the company named in Settings → Accounting is open in Tally, and says in plain words what to fix. It exits 0 when all is well.
+7. Double-click `start-bridge.cmd`. It prints `Tally Bridge 1.1.0: http://127.0.0.1:9000 → https://…` and one line per voucher. The Accounting sync page should show **Tally connected** within a few seconds.
 
-The bridge refuses plain `http://` for anything except `localhost`, and the key is stored only as a hash on the server.
+The bridge refuses plain `http://` for anything except `localhost`, and the key is stored only as a hash on the server. To keep a log file, set `BRIDGE_LOG_FILE=logs\bridge.log` in `.env` (or pass `--log-file`): it rotates at 5 MB and keeps 3 old files.
 
 ### Run it as a Windows service (NSSM)
 
-[NSSM](https://nssm.cc) keeps the bridge running, starts it at boot and restarts it if it stops. From an Administrator prompt:
+[NSSM](https://nssm.cc) keeps the bridge running, starts it at boot and restarts it if it stops. Download and unzip it, then in PowerShell opened with **Run as administrator**, from the bridge folder:
 
 ```powershell
-nssm install TallyBridge "C:\Program Files\nodejs\node.exe" "C:\TallyBridge\bridge\main.js"
-nssm set TallyBridge AppDirectory C:\TallyBridge
-nssm set TallyBridge AppStdout C:\TallyBridge\bridge.log
-nssm set TallyBridge AppStderr C:\TallyBridge\bridge.log
-nssm set TallyBridge AppRotateFiles 1
-nssm set TallyBridge AppRotateBytes 1048576
-nssm set TallyBridge Start SERVICE_AUTO_START
-nssm start TallyBridge
+powershell -ExecutionPolicy Bypass -File scripts\install-service.ps1 -Nssm C:\tools\nssm.exe
 ```
+
+The script runs `--check` first and stops if anything fails. It installs the `TallyBridge` service (automatic start, restart 10 s after a crash, `logs\service.log` rotated at 5 MB) and starts it. `scripts\uninstall-service.ps1` removes it.
 
 The service can start before anyone opens TallyPrime. That's fine: it reports "Tally PC offline" and jobs wait until Tally is open.
 
 ### Or with Task Scheduler (no extra software)
 
 ```powershell
-schtasks /Create /TN "Tally Bridge" /TR "C:\TallyBridge\start-bridge.cmd" /SC ONLOGON /RL LIMITED
+powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
 ```
 
-Then in Task Scheduler → the task → Properties → Settings, tick **If the task fails, restart every 1 minute**, and untick **Stop the task if it runs longer than…**. This runs while the Tally user is signed in, which is when TallyPrime is open anyway.
+Same check first. It registers a "Tally Bridge" task that starts at boot as SYSTEM, restarts every minute if the bridge stops, and logs to `logs\bridge.log`. `scripts\uninstall-task.ps1` removes it.
+
+Needs owner verification: the four scripts pass PowerShell's parser and use only parameters present on Windows 11, but they have not been run on a real Tally PC.
 
 ### Updating the bridge
 
-Re-run `npm run package:bridge`, stop the service, replace the folder (keep `.env`), and start it again. The version shows on the Accounting sync page.
+Re-run `npm run package:bridge`, stop the service, replace the folder (keep `.env`), run `--check`, and start it again. The version shows on the Accounting sync page, which also says when a newer bridge is available.
 
 ## Troubleshooting
 

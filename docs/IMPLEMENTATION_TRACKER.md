@@ -1,6 +1,6 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** V-2.5 bridge --check, log file, Windows install scripts → V-2.6 sessions → V-2.8 rate limits → final docs.
+**Next up:** V-2.6 active sessions + new-device alert → V-2.8 rate-limit doc/store → final docs and report.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
@@ -234,7 +234,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-2.2 | Daily owner summary on WhatsApp (8 pm) | MUST | Tested | Settings → Alerts: daily summary (off by default, 20:00 IST) to the staff alert numbers: orders/value today, to review, sync problems, overdue + top 3. Once per IST day; one-line template version. apps/api/test/alerts.test.ts; in the demo, switched on in Settings at 375 px → the scheduler sent it to the staff number (simulator). |
 | V-2.3 | Bridge-offline alert (15 min, business hours); version in admin | MUST | Tested | Bridge quiet or Tally unreachable for N min (15 default) in business hours → one alert per outage, then 'connected again'; waits for business hours; off switch; none in accounting mode None. Sync page shows the bridge version and 'update available' (olderVersion test). apps/api/test/alerts.test.ts (4 tests incl. both). |
 | V-2.4 | Backups doc + owner "Export all data" (zip of CSVs) | MUST | Implemented — needs owner verification | Settings → Export all data (.zip), owner only (new data.export permission): customers/items (re-importable), orders, order lines, receipts, adjustments, price lists, users (no passwords), audit log, settings.json, README. Own ZIP writer on node:zlib (round-trip + CRC test; opens in Expand-Archive with a Hindi file name). apps/api/test/export.test.ts (3); demo download 200 application/zip. docs/BACKUPS.md: Atlas (M0 has none), mongodump + Task Scheduler, restore drill — the Atlas/drill steps are owner actions. |
-| V-2.5 | Bridge Windows scripts (NSSM install/uninstall), rotating log, `--check` | MUST | Proposed |  |
+| V-2.5 | Bridge Windows scripts (NSSM install/uninstall), rotating log, `--check` | MUST | Implemented — needs owner verification | node bridge/main.js --check: app /health, key (one heartbeat), Tally HTTP, company open (LINEERROR = not open); plain-language OK/FAIL lines, exit 0/1 (apps/bridge/test/check.test.ts; packaged bridge --check as its own process in tools/test/package-bridge.test.ts). Rotating log file BRIDGE_LOG_FILE / --log-file (5 MB, 3 kept; tested). scripts/install-service.ps1 (NSSM: check first, auto start, restart, rotated log), uninstall-service.ps1, install-task.ps1 (Task Scheduler at boot as SYSTEM, restart every minute), uninstall-task.ps1 — shipped in the package; 0 PowerShell parse errors and every scheduled-task parameter exists on Windows 11. Not run on a real Tally PC (owner). |
 | V-2.6 | Active sessions list with revoke; new-device login alert | MUST | Proposed |  |
 | V-2.7 | Perf against real Atlas | Owner | Owner | Needs a real Atlas cluster: owner action |
 | V-2.8 | Rate limits: single-instance documented or Mongo store | MUST | Proposed |  |

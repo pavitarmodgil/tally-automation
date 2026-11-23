@@ -67,6 +67,7 @@ export function packageBridge(outDir = path.join(ROOT, "dist/tally-bridge")): st
     ) + "\n",
   );
   cpSync(path.join(ROOT, "apps/bridge/.env.example"), path.join(outDir, ".env.example"));
+  cpSync(path.join(ROOT, "apps/bridge/scripts"), path.join(outDir, "scripts"), { recursive: true });
   writeFileSync(
     path.join(outDir, "start-bridge.cmd"),
     '@echo off\r\nREM Runs the Tally Bridge from this folder. Settings are read from .env here.\r\ncd /d "%~dp0"\r\nnode bridge\\main.js\r\n',
@@ -80,9 +81,14 @@ export function packageBridge(outDir = path.join(ROOT, "dist/tally-bridge")): st
       "2. Copy .env.example to .env and fill in BRIDGE_API_URL and BRIDGE_KEY",
       "   (web app: Settings -> Tally bridge key -> Create new bridge key).",
       "3. In TallyPrime, enable the HTTP server on port 9000 (F1 Help -> Settings -> Connectivity).",
-      "4. Double-click start-bridge.cmd to try it. It prints one line per voucher.",
-      "5. To run it at start-up as a service, follow docs/ACCOUNTING_INTEGRATION.md",
-      "   (NSSM or Task Scheduler).",
+      "4. Check everything: open a command prompt here and run   node bridge\\main.js --check",
+      "   It tests the app address, the key, Tally and the company, and says what to fix.",
+      "5. Double-click start-bridge.cmd to try it. It prints one line per voucher.",
+      "6. To start it with Windows, in PowerShell opened with 'Run as administrator':",
+      "     powershell -ExecutionPolicy Bypass -File scripts\\install-service.ps1 -Nssm C:\\path\\nssm.exe",
+      "   or, without NSSM:",
+      "     powershell -ExecutionPolicy Bypass -File scripts\\install-task.ps1",
+      "   (scripts\\uninstall-service.ps1 / uninstall-task.ps1 remove it again).",
       "",
     ].join("\r\n"),
   );

@@ -227,6 +227,9 @@ export async function startFakeTally(options: FakeTallyOptions = {}): Promise<Fa
   }
 
   function handleExport(root: XmlElement): string {
+    const company = findFirst(root, "SVCURRENTCOMPANY")?.text;
+    if (company !== undefined && company !== masters.company)
+      return `<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER><BODY><DATA><LINEERROR>Could not set 'SVCurrentCompany' to '${escapeXml(company)}'</LINEERROR></DATA></BODY></ENVELOPE>`;
     const id = findFirst(root, "ID")?.text;
     if (id === VOUCHER_LOOKUP_ID) {
       const { number, type } = parseLookupFormula(root);
