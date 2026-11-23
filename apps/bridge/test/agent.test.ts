@@ -214,6 +214,32 @@ describe("bridge agent against fake Tally", () => {
     assert.ok(logs.some((l) => l.includes("API down")));
     assert.equal(await isTallyReachable(await closedPortUrl(), 3_000), false);
   });
+
+  it("keeps a standalone process alive between rounds (regression: it exited after one)", async () => {
+    // A process whose only work is the agent must not exit when a round ends.
+    const agentUrl = new URL("../src/agent.ts", import.meta.url).href;
+    const script = `
+      import { startAgent } from ${JSON.stringify(agentUrl)};
+      let rounds = 0;
+      startAgent({
+        api: {
+          heartbeat: async () => { rounds++; return { company: "X", wantMasters: false }; },
+          claim: async () => [], report: async () => {}, masters: async () => {},
+        },
+        tallyUrl: ${JSON.stringify(tally.url)},
+        intervalMs: 50,
+      });
+      setTimeout(() => { console.log("rounds", rounds); process.exit(0); }, 600).unref();
+    `;
+    const { spawn } = await import("node:child_process");
+    const child = spawn(process.execPath, ["--input-type=module", "-e", script], { stdio: "pipe" });
+    let out = "";
+    child.stdout.on("data", (b: Buffer) => (out += b.toString()));
+    const code = await new Promise<number | null>((r) => child.on("exit", r));
+    assert.equal(code, 0);
+    const rounds = Number(/rounds (\d+)/.exec(out)?.[1] ?? 0);
+    assert.ok(rounds >= 3, `ran ${rounds} rounds before the 600 ms check (expected several)`);
+  });
 });
 
 describe("HttpBridgeApi", () => {

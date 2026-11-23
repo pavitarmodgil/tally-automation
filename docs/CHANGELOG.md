@@ -26,6 +26,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 - v1 rebuild, M2 API (2026-11-20): MongoDB collections and indexes, settings, staff auth (scrypt, opaque sessions, lockout), role permissions on every route, CSRF guard, customer order links and sessions, server-side quotes with 409 on price change, idempotent orders, approval with gapless per-FY invoice numbers in a transaction, edits, reject/cancel, fulfilment, invoice HTML/PDF, slip, picking summary, statement, receipts and "I've paid", adjustments, balances and ageing, CSV import/export, registrations, users, audit log, dashboard.
 
 ### Fixed
+- Tally Bridge: the standalone agent exited after its first polling round because its timer was unref’d; with more than one batch of vouchers (10) the rest waited for a restart. Found by the packaged-bridge end-to-end test once the demo seed had 11 vouchers; regression test added (2026-11-23).
 - MongoDB stored optional `undefined` fields as `null`; the client now uses `ignoreUndefined`.
 
 ### Added (earlier)

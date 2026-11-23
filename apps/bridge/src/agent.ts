@@ -238,8 +238,9 @@ export function startAgent(opts: AgentOptions & { intervalMs: number }): Running
         const delay = failures
           ? Math.min(opts.intervalMs * 2 ** failures, 5 * 60_000)
           : opts.intervalMs;
+        // Not unref'd: in the standalone bridge this timer is what keeps the process alive
+        // between rounds (an unref'd timer let the process exit after its first round).
         timer = setTimeout(tick, delay);
-        timer.unref?.();
       });
   };
   tick();
