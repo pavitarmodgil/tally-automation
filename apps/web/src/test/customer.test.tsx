@@ -193,6 +193,33 @@ describe("shop → review → 409 'prices changed' → place → confirmation", 
     expect(window.localStorage.getItem("ta.c.packs.c1")).toBe("[]");
   });
 
+  it("switches to Hindi, remembers it on the server, and loads in Hindi next time", async () => {
+    const calls = fakeApi({
+      "GET /api/c/me": () => ({ body: ME }),
+      "PATCH /api/c/me": () => ({ body: { language: "hi" } }),
+      "GET /api/c/orders": () => ({ body: { orders: [ORDER] } }),
+    });
+    go("/orders");
+    const { unmount } = render(<App />);
+    expect(await screen.findByText("Waiting for approval")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "हिंदी में देखें (Switch to Hindi)" }));
+    expect(await screen.findByText("मंज़ूरी का इंतज़ार")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "दुकान" })).toBeTruthy();
+    expect(calls.find((c) => c.method === "PATCH" && c.path === "/api/c/me")?.body).toEqual({
+      language: "hi",
+    });
+    unmount();
+    // Next visit: /me says Hindi.
+    fakeApi({
+      "GET /api/c/me": () => ({ body: { ...ME, customer: { ...ME.customer, language: "hi" } } }),
+      "GET /api/c/orders": () => ({ body: { orders: [ORDER] } }),
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "मेरे ऑर्डर" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to English" }));
+    expect(await screen.findByRole("heading", { name: "My orders" })).toBeTruthy();
+  });
+
   it("the repeat card pre-fills the cart from the last order", async () => {
     const calls = fakeApi({
       "GET /api/c/me": () => ({ body: ME }),

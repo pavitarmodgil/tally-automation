@@ -1,7 +1,9 @@
 /**
- * Every user-facing string lives here (i18n-ready; English for v1, Hindi is Future).
- * `t("key", { name })` fills `{name}` placeholders.
+ * Every customer-facing string lives here. English is the base; Hindi is in hi.ts and is
+ * chosen per customer (setLanguage). `t("key", { name })` fills `{name}` placeholders.
  */
+import { hi, hiLabels } from "./hi.ts";
+
 export const en = {
   appLoading: "Loading…",
   offline: "You're offline. We'll retry when you're back.",
@@ -117,10 +119,31 @@ export const en = {
   navShop: "Shop",
   navOrders: "Orders",
   navAccount: "Account",
+  language: "Language",
+  switchLanguage: "हिंदी",
+  switchLanguageLabel: "हिंदी में देखें (Switch to Hindi)",
 } as const;
 
 export type Key = keyof typeof en;
+export type Lang = "en" | "hi";
+
+let current: Lang = "en";
+
+export function setLanguage(lang: Lang): void {
+  current = lang;
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+
+export function getLanguage(): Lang {
+  return current;
+}
 
 export function t(key: Key, values: Record<string, string | number> = {}): string {
-  return en[key].replace(/\{(\w+)\}/g, (_m, k: string) => String(values[k] ?? ""));
+  const text = (current === "hi" ? hi[key] : undefined) ?? en[key];
+  return text.replace(/\{(\w+)\}/g, (_m, k: string) => String(values[k] ?? ""));
+}
+
+/** A label the server sent in English (e.g. order status), in the customer's language. */
+export function tl(label: string): string {
+  return current === "hi" ? (hiLabels[label] ?? label) : label;
 }

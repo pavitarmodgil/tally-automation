@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { MessageCircle, Package, ReceiptText, ShoppingBasket } from "lucide-react";
+import { Languages, MessageCircle, Package, ReceiptText, ShoppingBasket } from "lucide-react";
 import { OfflineBanner, Skeleton, ToastProvider } from "../components/ui.tsx";
-import { t } from "../i18n/en.ts";
-import { ApiError, get } from "../lib/api.ts";
+import { getLanguage, setLanguage, t, type Lang } from "../i18n/en.ts";
+import { ApiError, get, patch } from "../lib/api.ts";
 import { Link, Routes, useRouter } from "../lib/router.tsx";
 import { AccountPage } from "./Account.tsx";
 import { LinkExchange } from "./LinkExchange.tsx";
@@ -27,6 +27,13 @@ export function useSession(): Session {
 
 function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const { path } = useRouter();
+  const [lang, setLang] = useState<Lang>(getLanguage());
+  const switchLanguage = () => {
+    const next: Lang = getLanguage() === "hi" ? "en" : "hi";
+    setLanguage(next);
+    setLang(next); // re-render with the new strings
+    void patch("/api/c/me", { language: next }).catch(() => undefined);
+  };
   const tab = (to: string, label: string, icon: ReactNode) => (
     <Link to={to} className="tab" aria-current={path.startsWith(to) ? "page" : undefined}>
       {icon}
@@ -45,6 +52,15 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
             <div className="c-business">{me.business.name}</div>
             <div className="muted small">{me.customer.displayName}</div>
           </div>
+          <button
+            type="button"
+            className="btn btn-sm lang-btn"
+            onClick={switchLanguage}
+            aria-label={t("switchLanguageLabel")}
+            lang={getLanguage() === "hi" ? "en" : "hi"}
+          >
+            <Languages size={16} aria-hidden="true" /> {t("switchLanguage")}
+          </button>
           {me.business.whatsappUrl ? (
             <a
               className="icon-btn"
@@ -62,7 +78,10 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
         {tab("/orders", t("navOrders"), <Package size={20} aria-hidden="true" />)}
         {tab("/account", t("navAccount"), <ReceiptText size={20} aria-hidden="true" />)}
       </nav>
-      <main className="c-main">{children}</main>
+      {/* Keyed by language so the page re-renders its strings after a switch. */}
+      <main className="c-main" key={lang}>
+        {children}
+      </main>
     </div>
   );
 }
@@ -97,6 +116,7 @@ export function CustomerApp() {
         setAnonymous({ whatsappUrl: (r as { whatsappUrl: string | null }).whatsappUrl });
         setMe(null);
       } else {
+        setLanguage((r as Me).customer.language === "hi" ? "hi" : "en");
         setMe(r as Me);
         setAnonymous(null);
       }

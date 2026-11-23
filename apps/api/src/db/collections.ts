@@ -54,6 +54,8 @@ export interface LoginAttemptDoc {
 }
 
 export interface CustomerDoc {
+  /** Language for the customer web app (default English). */
+  language?: "en" | "hi" | undefined;
   _id: string;
   displayName: string;
   tallyLedgerName: string;

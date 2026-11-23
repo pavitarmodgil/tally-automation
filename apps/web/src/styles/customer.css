@@ -314,3 +314,15 @@
 .list-row {
   padding: var(--s2) 0;
 }
+.lang-btn {
+  white-space: nowrap;
+}
+/* Price lines carry words ("/ piece incl. GST"); let them wrap beside the stepper
+   instead of running under it. Amounts have no spaces, so they never split. */
+.item-price .money {
+  white-space: normal;
+}
+.repeat-card .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

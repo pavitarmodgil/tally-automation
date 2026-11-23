@@ -5,6 +5,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+- Customer app in Hindi: a switch in the header, remembered per customer (V-1.6).
 - v1.1: customer-facing unit names (piece, packet, box; per-item override), per-unit and per-pack prices, and ordering in petis/packs; quantities read "48 pieces (2 peti)" (2026-11-23).
 - v1.1: live updates over server-sent events: staff screens refresh themselves and announce new orders (optional sound); customers see their order status change live (2026-11-23).
 - v1.1: keyboard shortcuts for the order desk: j/k/Enter/x on the orders list, a/r/u on an order, ? for help (2026-11-23).
@@ -35,6 +36,7 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 - v1 rebuild, M2 API (2026-11-20): MongoDB collections and indexes, settings, staff auth (scrypt, opaque sessions, lockout), role permissions on every route, CSRF guard, customer order links and sessions, server-side quotes with 409 on price change, idempotent orders, approval with gapless per-FY invoice numbers in a transaction, edits, reject/cancel, fulfilment, invoice HTML/PDF, slip, picking summary, statement, receipts and "I've paid", adjustments, balances and ageing, CSV import/export, registrations, users, audit log, dashboard.
 
 ### Fixed
+- Shop price lines wrap beside the quantity stepper instead of running under it on phones.
 - Tally Bridge: the standalone agent exited after its first polling round because its timer was unref’d; with more than one batch of vouchers (10) the rest waited for a restart. Found by the packaged-bridge end-to-end test once the demo seed had 11 vouchers; regression test added (2026-11-23).
 - MongoDB stored optional `undefined` fields as `null`; the client now uses `ignoreUndefined`.
 

@@ -12,7 +12,7 @@ import {
   useToast,
   type Tone,
 } from "../components/ui.tsx";
-import { t } from "../i18n/en.ts";
+import { t, tl } from "../i18n/en.ts";
 import { ApiError, get, post, store } from "../lib/api.ts";
 import { useLiveReload } from "../lib/live.ts";
 import { Link, useRouter } from "../lib/router.tsx";
@@ -79,10 +79,13 @@ export function OrdersPage() {
                 <div className="grow">
                   <div className="row">
                     <strong>{o.label}</strong>
-                    <StatusChip tone={toneFor(o)}>{o.statusLabel}</StatusChip>
+                    <StatusChip tone={toneFor(o)}>{tl(o.statusLabel)}</StatusChip>
                   </div>
                   <div className="muted small">
-                    {dateTime.format(new Date(o.createdAt))} · {o.lines.length} items
+                    {dateTime.format(new Date(o.createdAt))} ·{" "}
+                    {o.lines.length === 1
+                      ? t("cartItem")
+                      : t("cartItems", { count: o.lines.length })}
                     {o.invoiceNumber ? (
                       <>
                         {" · "}
@@ -173,7 +176,7 @@ export function OrderDetail({ id }: { id: string }) {
       ) : (
         <div className="spread">
           <h1>{order.label}</h1>
-          <StatusChip tone={toneFor(order)}>{order.statusLabel}</StatusChip>
+          <StatusChip tone={toneFor(order)}>{tl(order.statusLabel)}</StatusChip>
         </div>
       )}
       {order.rejectReason ? <div className="notice bad">{order.rejectReason}</div> : null}
@@ -234,7 +237,7 @@ export function OrderDetail({ id }: { id: string }) {
       <section className="card">
         <h2 className="section-title">{t("history")}</h2>
         <Timeline
-          items={order.history.map((h) => ({ at: h.at, title: h.title, detail: h.note }))}
+          items={order.history.map((h) => ({ at: h.at, title: tl(h.title), detail: h.note }))}
         />
       </section>
       {confirming ? (

@@ -119,6 +119,7 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
       customer: {
         id: c._id,
         displayName: c.displayName,
+        language: c.language ?? "en",
         creditHold: c.creditHold,
         interstate: c.stateCode !== s.business.stateCode,
       },
@@ -181,6 +182,16 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
       source: "web",
     });
     res.status(created ? 201 : 200).json({ order: customerOrderView(order) });
+  });
+
+  add("PATCH", "/me");
+  router.patch("/me", authed, async (req, res) => {
+    const body = z.object({ language: z.enum(["en", "hi"]) }).parse(req.body);
+    await ctx.col.customers.updateOne(
+      { _id: req.customer!._id },
+      { $set: { language: body.language, updatedAt: ctx.clock.now() } },
+    );
+    res.json({ language: body.language });
   });
 
   add("GET", "/events");

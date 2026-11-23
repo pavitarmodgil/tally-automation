@@ -1,7 +1,13 @@
 /** Shapes of the customer API (/api/c/*). */
 
 export interface Me {
-  customer: { id: string; displayName: string; creditHold: boolean; interstate: boolean };
+  customer: {
+    language?: "en" | "hi";
+    id: string;
+    displayName: string;
+    creditHold: boolean;
+    interstate: boolean;
+  };
   business: {
     name: string;
     initials: string;
