@@ -1,0 +1,29 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "0000000000001",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "statuses": [
+              {
+                "id": "wamid.REDACTED.2",
+                "status": "failed",
+                "timestamp": "919000010000",
+                "recipient_id": "919000010001",
+                "errors": [
+                  {
+                    "code": 131026,
+                    "title": "Simulated failure"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

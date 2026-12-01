@@ -1,9 +1,0 @@
-{
-  "customer": "Customer A",
-  "date": "2025-04-01",
-  "voucherNumber": "2",
-  "items": [
-    { "name": "Kulfi_Punjabi_60ml", "qty": 10, "finalPrice": 300.6 },
-    { "name": "FrenchFries_2.5Kg",  "qty": 5,  "finalPrice": 120.0 }
-  ]
-}

@@ -1,0 +1,16 @@
+{
+  "name": "@tally/tally",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pure TallyPrime XML: voucher builders, export queries, tolerant response parser.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include=src/**/*.ts \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tally/core": "1.0.0"
+  }
+}

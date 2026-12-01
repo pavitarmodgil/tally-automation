@@ -1,0 +1,16 @@
+{
+  "name": "@tally/whatsapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WhatsApp provider interface, Meta Cloud API client, and in-memory simulator.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include=src/**/*.ts \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tally/core": "1.0.0"
+  }
+}

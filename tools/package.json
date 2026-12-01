@@ -1,0 +1,21 @@
+{
+  "name": "@tally/tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Operational scripts: demo, dev runner, seed-demo, create-user, migrate-legacy.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-global-setup=../apps/api/test/globalSetup.ts \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@tally/api": "1.0.0",
+    "@tally/core": "1.0.0",
+    "@tally/fake-tally": "1.0.0",
+    "mongodb": "^7.0.0"
+  },
+  "devDependencies": {
+    "@tally/bridge": "1.0.0",
+    "mongodb-memory-server": "^11.3.0",
+    "@tally/whatsapp": "1.0.0"
+  }
+}

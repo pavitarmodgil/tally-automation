@@ -1,0 +1,24 @@
+name: Dependency audit (all dependencies)
+
+# CI's gate audits production dependencies only (`--omit=dev`). This weekly job
+# also covers dev dependencies, which run on developers' machines (the cross-spawn
+# advisory of 2026-11 was dev-only and Windows-specific). It does not block merges.
+
+on:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays 09:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=low
