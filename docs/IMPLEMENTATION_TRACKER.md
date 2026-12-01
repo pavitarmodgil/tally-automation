@@ -1,14 +1,14 @@
 # Implementation Tracker — Tally Automation v1 (rebuild)
 
-**Next up:** v1.1 Claude-side items done. Owner: P0.1 merge/push, P0.2 real-Tally verification, V-1.15 --import-check, V-2.5 bridge scripts on the Tally PC, V-2.7 Atlas perf, V-2.9 history, P3.
+**Next up:** merge PR #5 once the main checkout's untracked `docs/` are moved (audit A-02/A-04). Owner: P0.2 real-Tally verification, Atlas password rotation, V-1.15 --import-check, V-2.5 bridge scripts on the Tally PC, V-2.7 Atlas perf, V-2.9 history. Audit and roadmap of 2026-12-01: `planning/audit-2026-12-01/` in the main checkout.
 
 > **Source of truth for the rebuild** (`docs/BUILD_PROMPT.md`). Re-read at the start of every milestone; update in the same commit as the work.
 >
 > Status: **Proposed** · **In progress** · **Implemented** (code committed) · **Tested** (automated tests or a recorded check pass; evidence in Notes) · **Implemented — needs owner verification** (cannot be verified offline; steps in `OWNER_CHECKLIST.md`).
 > Priority: **MUST** / **SHOULD** / **COULD** as in the build prompt.
-> Nothing is deployed or pushed. Branch: `claude/zealous-mestorf-749fdb`.
+> Nothing is deployed. Branch `claude/zealous-mestorf-749fdb` is pushed (private repo) with draft PR #5; not merged.
 
-Last updated: 2026-11-20
+Last updated: 2026-12-01
 
 ## M0 · Foundation
 
@@ -240,6 +240,16 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | V-2.8 | Rate limits: single-instance documented or Mongo store | MUST | Tested | One limiter factory (apps/api/src/http/rate-limit.ts) for all 7 limiters; RATE_LIMIT_STORE=memory (default, one instance) or mongo (MongoRateLimitStore: one atomic pipeline upsert per hit, TTL-cleaned rateLimits, passOnStoreError). apps/api/test/rate-limit.test.ts: two app instances on one DB share the setup-claim limit with mongo (11th → 429 on either) and don't with memory; store window/decrement/reset. Documented in SECURITY.md, DEPLOYMENT_GUIDE env table, .env.example. npm run check green. |
 | V-2.9 | Git history PII rewrite | Owner | Owner | Owner decision, skipped by Claude |
 
+## 2026-12-01 audit · Phase A (`planning/audit-2026-12-01/MASTER_ROADMAP.md`)
+
+| ID | Item | Priority | Status | Notes |
+|---|---|---|---|---|
+| A-01 | Push branch to the private remote | P0 | Tested | Pushed 2026-12-01 with owner approval; draft PR #5. First CI run 46595958497: `check` ✓ 2m18s, `docker` ✓ 58s — the Dockerfile builds and boots (P0.5 verified). |
+| A-02 | Merge into `main` | P0 | Proposed | Waits for A-04 and owner go-ahead. |
+| A-04 | Move untracked 2026-11-20 docs out of the main checkout's `docs/` | P0 | Proposed | They share paths with this branch's `docs/`. |
+| A-05 | Clear dependency advisories | P0 | Tested | `cross-spawn` 7.0.6 → 7.1.2 (dev, via eslint; GHSA-ghv9-86vm-4v8m). `npm audit` 0. |
+| B-03 | Dependency automation | P1 | Implemented | `.github/dependabot.yml` (npm weekly, grouped; actions monthly) and `.github/workflows/audit.yml` (weekly full audit incl. dev, non-blocking). CI actions bumped: checkout v7, setup-node v7, cache v6 (Node 20 deprecation warnings on the first run). |
+
 ## Legacy audit IDs → rebuild IDs
 
 | Audit | Rebuild |
@@ -265,6 +275,9 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 
 | Date | What was checked | Result |
 |---|---|---|
+| 2026-12-01 | GitHub Actions on PR #5 (first ever run) | `check` ✓, `docker` ✓ (image built, `/health`, `/ready` db:true, non-root, create-user, HEALTHCHECK healthy) |
+| 2026-12-01 | `npm audit` (all deps) before / after fix | 1 critical (cross-spawn, dev) / 0 |
+| 2026-12-01 | `npm run check` (local, before fix) | green: 629 tests, 79 s |
 | 2026-11-20 | `npm install` (new workspaces) | 0 vulnerabilities |
 | 2026-11-20 | `npm run check` (M0) | green |
 | 2026-11-20 | `npm run demo` skeleton | boots; `/ready` 200; web served from API |
