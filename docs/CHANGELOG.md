@@ -7,11 +7,14 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ### Security
 - Dev dependency `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, command injection on Windows) (2026-12-01).
 
-### Added
-- Dependabot for npm (weekly) and GitHub Actions (monthly); weekly full `npm audit` including dev dependencies (2026-12-01).
+### Fixed
+- **Tally amount sign convention: the default is now `tally-export` (party Dr, Sales and taxes Cr).** Read-only check on real TallyPrime: all 1,923 Sales vouchers Tally created in a distributor's books record the party as `ISDEEMEDPOSITIVE=Yes`/negative; the legacy app's March vouchers had the party credited. `legacy` stays selectable, labelled inverted (ADR 0013) (2026-12-01).
 
 ### Changed
 - CI uses actions/checkout v7, actions/setup-node v7 and actions/cache v6 (Node 20 actions deprecated) (2026-12-01).
+
+### Added
+- Dependabot for npm (weekly) and GitHub Actions (monthly); weekly full `npm audit` including dev dependencies (2026-12-01).
 - RATE_LIMIT_STORE=mongo: several app instances share the rate-limit counters in MongoDB (V-2.8).
 - My account page: change your password and sign out other browsers; owners can sign any user out everywhere, and get a WhatsApp when an account signs in from a new browser (V-2.6).
 - Bridge: --check tests the app, key, Tally and company in plain words; optional rotating log file; PowerShell install/uninstall scripts for NSSM or Task Scheduler in the bridge package (V-2.5).

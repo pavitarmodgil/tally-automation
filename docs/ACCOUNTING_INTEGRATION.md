@@ -118,7 +118,7 @@ Debits equal credits in every voucher. The builder refuses to emit an unbalanced
 
 ### Sign convention (ADR 0013)
 
-The legacy XML writes the Sales and tax entries as `ISDEEMEDPOSITIVE=Yes` with negative amounts, and the party as `No` with a positive amount. TallyPrime EDU accepted that shape. Tally's own exports usually show the opposite. Acceptance alone doesn't prove the ledger sides are right, so the shape is a setting: Settings → Accounting → **Amount sign convention**, `legacy` (default) or `tally-export`. The owner checks this once with the verification kit (`npm run tally:verify`, `tools/tally-verify/README.md`), which posts both conventions to a test company and reads back the Dr/Cr sides. Importing the samples by hand also works (`docs/OWNER_CHECKLIST.md` §4).
+The legacy XML writes the Sales and tax entries as `ISDEEMEDPOSITIVE=Yes` with negative amounts, and the party as `No` with a positive amount. TallyPrime EDU accepted that shape. Tally's own exports usually show the opposite. Acceptance alone doesn't prove the ledger sides are right, so the shape is a setting: Settings → Accounting → **Amount sign convention**, `tally-export` (default since 2026-12-01: party Dr, Sales Cr, confirmed against 1,923 vouchers TallyPrime created itself; ADR 0013) or `legacy` (inverted). The owner can re-check on another Tally with the verification kit (`npm run tally:verify`, `tools/tally-verify/README.md`), which posts both conventions to a test company and reads back the Dr/Cr sides. Importing the samples by hand also works (`docs/OWNER_CHECKLIST.md` §4).
 
 ## Setting up the Tally company
 

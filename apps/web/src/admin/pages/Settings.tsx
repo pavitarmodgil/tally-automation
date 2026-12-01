@@ -428,8 +428,10 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
               value={acc.signConvention}
               onChange={(e) => setAcc({ ...acc, signConvention: e.target.value })}
             >
-              <option value="legacy">Verified on Tally (default)</option>
-              <option value="tally-export">Tally export style</option>
+              <option value="tally-export">
+                Party Dr, Sales Cr, as Tally records it (default)
+              </option>
+              <option value="legacy">Legacy (inverted: party Cr; do not use)</option>
             </select>
           </Field>
           {text(

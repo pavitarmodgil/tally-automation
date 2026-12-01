@@ -246,7 +246,8 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 |---|---|---|---|---|
 | A-01 | Push branch to the private remote | P0 | Tested | Pushed 2026-12-01 with owner approval; draft PR #5. First CI run 46595958497: `check` ✓ 2m18s, `docker` ✓ 58s — the Dockerfile builds and boots (P0.5 verified). |
 | A-02 | Merge into `main` | P0 | Proposed | Waits for A-04 and owner go-ahead. |
-| A-04 | Move untracked 2026-11-20 docs out of the main checkout's `docs/` | P0 | Proposed | They share paths with this branch's `docs/`. |
+| A-04 | Move untracked 2026-11-20 docs out of the main checkout's `docs/` | P0 | Implemented | Moved unchanged to `planning/2026-11-20/` in the main checkout on 2026-12-01; nothing deleted. |
+| A-06 | Real-Tally verdict on the sign convention (P0.2) | P0 | Tested | 2026-12-01, read-only on the owner's TallyPrime (EDU): 1,923 Sales vouchers Tally created in a real company → party `Yes`/negative (Dr), Sale/CGST/SGST/Output IGST `No`/positive (Cr). The legacy app's 9 vouchers in "Test Automation" have the party `No`/positive (Cr = wrong). Default switched to `tally-export`; ADR 0013 Result recorded; regression test in apps/api/test/sync.test.ts. Nothing was posted to Tally. Company data backed up first (owner's D drive). |
 | A-05 | Clear dependency advisories | P0 | Tested | `cross-spawn` 7.0.6 → 7.1.2 (dev, via eslint; GHSA-ghv9-86vm-4v8m). `npm audit` 0. |
 | B-03 | Dependency automation | P1 | Implemented | `.github/dependabot.yml` (npm weekly, grouped; actions monthly) and `.github/workflows/audit.yml` (weekly full audit incl. dev, non-blocking). CI actions bumped: checkout v7, setup-node v7, cache v6 (Node 20 deprecation warnings on the first run). |
 

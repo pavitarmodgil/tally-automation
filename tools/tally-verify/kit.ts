@@ -547,9 +547,9 @@ export function judge(
       kind: "one",
       convention: c,
       message:
-        c === "legacy"
-          ? `Convention "legacy" is correct. It is already the default; record the result in ADR 0013.`
-          : `Convention "tally-export" is correct. Set Settings → Accounting → Amount sign convention to "tally-export", make it the default, and record the result in ADR 0013.`,
+        c === "tally-export"
+          ? `Convention "tally-export" is correct. It is the default since 2026-12-01 (ADR 0013); nothing to change.`
+          : `Convention "legacy" is correct on this Tally, unlike the TallyPrime checked on 2026-12-01. Set Settings → Accounting → Amount sign convention to "legacy" and record the result in ADR 0013.`,
     };
   } else if (correct.length === 2) {
     verdict = {

@@ -16,5 +16,5 @@ Short records of decisions that are non-obvious or hard to reverse. Format: cont
 | [0010](0010-text-parser-before-llm.md) | Deterministic text-order parser before any LLM | Accepted |
 | [0011](0011-in-house-router.md) | In-house client router to meet the customer bundle budget | Accepted |
 | [0012](0012-env-vs-settings.md) | Deployment wiring in env; business configuration in Settings | Accepted |
-| [0013](0013-tally-amount-sign-convention.md) | Keep the legacy-proven Tally sign convention, behind a setting | Accepted |
+| [0013](0013-tally-amount-sign-convention.md) | Tally sign convention: party Dr, Sales Cr (default changed 2026-12-01) | Accepted, revised |
 | [0014](0014-names-live-numbers-frozen.md) | Sync XML: Tally names resolved live, amounts frozen in the snapshot | Accepted |

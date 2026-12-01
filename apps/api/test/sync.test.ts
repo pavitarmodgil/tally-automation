@@ -121,6 +121,25 @@ describe("accounting sync: outbox, bridge protocol, fake Tally", () => {
     );
   });
 
+  it("by default the party is debited and Sales credited, as TallyPrime records them (ADR 0013)", async () => {
+    // Verified 2026-12-01 against 1,923 Sales vouchers TallyPrime created itself:
+    // party ISDEEMEDPOSITIVE=Yes with a negative amount (Dr); Sales and taxes No, positive (Cr).
+    const order = await approvedOrder();
+    await runOnce({ api: bridge(), tallyUrl: tally.url });
+    const xml =
+      tally.requests.find((r) => r.includes(`<VOUCHERNUMBER>${order.invoiceNumber}<`)) ?? "";
+    const entry = (ledger: string) =>
+      xml.match(
+        new RegExp(
+          `<LEDGERNAME>${ledger}</LEDGERNAME>\\s*<ISDEEMEDPOSITIVE>(Yes|No)</ISDEEMEDPOSITIVE>\\s*<AMOUNT>(-?)`,
+        ),
+      );
+    const party = entry("Sunrise Bakery");
+    assert.ok(party, "party ledger entry present");
+    assert.equal(party[1], "Yes");
+    assert.equal(party[2], "-");
+  });
+
   it("receipts sync as Receipt vouchers against the invoice", async () => {
     const order = await approvedOrder();
     const receipt = await recordReceipt(t.ctx, SYSTEM, {

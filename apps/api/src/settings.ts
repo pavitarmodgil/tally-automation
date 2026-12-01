@@ -152,7 +152,7 @@ export const SettingsSchema = z
         billWise: z.boolean().default(false),
         dateMode: z.enum(["invoice", "fixed"]).default("invoice"),
         fixedDate: z.string().refine(isIsoDate, "Use YYYY-MM-DD").optional(),
-        signConvention: z.enum(["legacy", "tally-export"]).default("legacy"),
+        signConvention: z.enum(["legacy", "tally-export"]).default("tally-export"),
         narration: z.string().trim().max(200).default("Order {order} via {source}"),
       })
       .prefault({}),
