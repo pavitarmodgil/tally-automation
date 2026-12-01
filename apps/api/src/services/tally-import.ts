@@ -72,6 +72,8 @@ export interface ImportView {
   /** Requested and the bridge has not answered yet. */
   waiting: boolean;
   bridge: { online: boolean; agentVersion: string | null };
+  /** Tally refused the last fetch (e.g. the company in Settings is not open in Tally). */
+  error: string | null;
   items: ImportSection;
   customers: ImportSection;
 }
@@ -102,7 +104,12 @@ export async function requestImport(ctx: AppContext, actor: Actor): Promise<void
 export async function storeImport(ctx: AppContext, report: ImportReport): Promise<void> {
   await ctx.col.tallyImport.replaceOne(
     { _id: "latest" },
-    { fetchedAt: ctx.clock.now(), stockItems: report.stockItems, debtors: report.debtors },
+    {
+      fetchedAt: ctx.clock.now(),
+      stockItems: report.stockItems,
+      debtors: report.debtors,
+      ...(report.error ? { error: report.error } : {}),
+    },
     { upsert: true },
   );
 }
@@ -297,6 +304,7 @@ async function compute(ctx: AppContext): Promise<Computed> {
     fetchedAt: snap?.fetchedAt ?? null,
     waiting: importWanted(bridge, snap?.fetchedAt),
     bridge: { online, agentVersion: bridge?.agentVersion ?? null },
+    error: snap?.error ?? null,
     items: section(
       stock,
       itemsByName,

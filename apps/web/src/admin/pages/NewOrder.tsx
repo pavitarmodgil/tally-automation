@@ -47,9 +47,15 @@ export function NewOrderPage() {
   const { can } = useAdmin();
   const { navigate } = useRouter();
   const toast = useToast();
-  const customers = useLoad<{ customers: CustomerRow[] }>("/api/admin/customers");
+  // The list API returns at most 200 customers, so a distributor with more must search.
+  const [customerQuery, setCustomerQuery] = useState("");
+  const q = customerQuery.trim();
+  const customers = useLoad<{ customers: CustomerRow[] }>(
+    q ? `/api/admin/customers?search=${encodeURIComponent(q)}` : "/api/admin/customers",
+  );
   const items = useLoad<{ items: ItemRow[] }>("/api/admin/items");
   const [customerId, setCustomerId] = useState("");
+  const [chosenRow, setChosenRow] = useState<CustomerRow | null>(null);
   const [filter, setFilter] = useState("");
   const [qty, setQty] = useState<Record<string, number>>({});
   const [quote, setQuote] = useState<StaffQuote | null>(null);
@@ -104,21 +110,45 @@ export function NewOrderPage() {
   const visible = (items.data?.items ?? []).filter(
     (i) => i.active && i.displayName.toLowerCase().includes(filter.toLowerCase()),
   );
-  const chosen = customers.data?.customers.find((c) => c.id === customerId);
+  const found = customers.data?.customers ?? [];
+  // Keep the chosen customer selectable while a later search no longer lists them.
+  const options =
+    chosenRow && !found.some((c) => c.id === chosenRow.id) ? [chosenRow, ...found] : found;
+  const chosen = options.find((c) => c.id === customerId);
   return (
     <>
       <PageHeader title="New order" />
       <div className="grid-2">
         <section className="card stack">
+          <Field id="no-customer-search" label="Find customer">
+            <input
+              id="no-customer-search"
+              className="input"
+              value={customerQuery}
+              onChange={(e) => setCustomerQuery(e.target.value)}
+              placeholder="Name, phone or GSTIN"
+            />
+          </Field>
+          {!q && found.length >= 200 ? (
+            <p className="small muted">
+              Showing the first 200 customers. Type above to find the others.
+            </p>
+          ) : null}
+          {q && customers.data && !found.length ? (
+            <p className="small muted">No customer matches “{q}”.</p>
+          ) : null}
           <Field id="no-customer" label="Customer">
             <select
               id="no-customer"
               className="select"
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              onChange={(e) => {
+                setCustomerId(e.target.value);
+                setChosenRow(options.find((c) => c.id === e.target.value) ?? null);
+              }}
             >
               <option value="">Choose a customer…</option>
-              {(customers.data?.customers ?? []).map((c) => (
+              {options.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.displayName} {c.phones[0] ? `· ${c.phones[0]}` : ""}
                 </option>

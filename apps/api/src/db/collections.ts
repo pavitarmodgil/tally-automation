@@ -368,6 +368,8 @@ export interface TallyImportDoc {
   fetchedAt: Date;
   stockItems: TallyStockItem[];
   debtors: TallyDebtor[];
+  /** Set when Tally refused the fetch; the lists are then empty. */
+  error?: string;
 }
 
 export interface Collections {

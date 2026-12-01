@@ -162,4 +162,27 @@ describe("import from Tally page", () => {
       within(notice as HTMLElement).getByRole("link", { name: "Accounting sync" }),
     ).toBeTruthy();
   });
+  it("shows Tally's refusal instead of empty lists", async () => {
+    window.history.replaceState(null, "", "/admin/import");
+    fakeApi({
+      "GET /api/admin/me": () => ({ body: MANAGER }),
+      "GET /api/admin/tally-import": () => ({
+        body: {
+          ...EMPTY,
+          requestedAt: "2026-03-10T05:30:00.000Z",
+          fetchedAt: "2026-03-10T05:30:20.000Z",
+          error: "Could not set 'SVCurrentCompany' to 'My Company'",
+        },
+      }),
+    });
+    render(
+      <RouterProvider>
+        <AdminApp />
+      </RouterProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Tally did not send the lists")).toBeTruthy();
+    expect(within(alert).getByText(/My Company/)).toBeTruthy();
+    expect(screen.queryByText("Everything already matches Tally.")).toBeNull();
+  });
 });

@@ -108,6 +108,7 @@ export function bridgeRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
             }),
           )
           .max(20_000),
+        error: text(500),
       })
       .parse(req.body);
     await storeImport(ctx, body);

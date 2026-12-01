@@ -248,6 +248,7 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 | A-02 | Merge into `main` | P0 | Proposed | Waits for A-04 and owner go-ahead. |
 | A-04 | Move untracked 2026-11-20 docs out of the main checkout's `docs/` | P0 | Implemented | Moved unchanged to `planning/2026-11-20/` in the main checkout on 2026-12-01; nothing deleted. |
 | A-06 | Real-Tally verdict on the sign convention (P0.2) | P0 | Tested | 2026-12-01, read-only on the owner's TallyPrime (EDU): 1,923 Sales vouchers Tally created in a real company → party `Yes`/negative (Dr), Sale/CGST/SGST/Output IGST `No`/positive (Cr). The legacy app's 9 vouchers in "Test Automation" have the party `No`/positive (Cr = wrong). Default switched to `tally-export`; ADR 0013 Result recorded; regression test in apps/api/test/sync.test.ts. Nothing was posted to Tally. Company data backed up first (owner's D drive). |
+| D-R1 | Dry run with a real distributor's masters (offline) | P1 | Tested | 2026-12-01: `npm run demo -- --masters` with the real company's 438 items / 327 debtors (private file, not in git). Import from Tally brought in 336 items + 327 customers; 102 items blocked for no item-level HSN (follow-up: inherit the stock group's HSN). Staff order → approve → invoice → voucher to fake Tally; the voucher matches the real company's own Sales vouchers ledger by ledger (party Yes/−, Sale/CGST/SGST No/+, balanced). Found and fixed: import showed "everything matches" when Tally refused the company; New order listed only 200 customers. Also found: business state defaults to Maharashtra (27). |
 | A-05 | Clear dependency advisories | P0 | Tested | `cross-spawn` 7.0.6 → 7.1.2 (dev, via eslint; GHSA-ghv9-86vm-4v8m). `npm audit` 0. |
 | B-03 | Dependency automation | P1 | Implemented | `.github/dependabot.yml` (npm weekly, grouped; actions monthly) and `.github/workflows/audit.yml` (weekly full audit incl. dev, non-blocking). CI actions bumped: checkout v7, setup-node v7, cache v6 (Node 20 deprecation warnings on the first run). |
 
@@ -276,6 +277,8 @@ Requested 2026-11-23. P3 items wait for a real pilot.
 
 | Date | What was checked | Result |
 |---|---|---|
+| 2026-12-01 | `npm run check` after the import-error and customer-search fixes | green: 633 tests |
+| 2026-12-01 | Browser: New order search on the real-masters demo | customers past the first 200 (a search found 28 matches beyond the first 200) selectable |
 | 2026-12-01 | GitHub Actions on PR #5 (first ever run) | `check` ✓, `docker` ✓ (image built, `/health`, `/ready` db:true, non-root, create-user, HEALTHCHECK healthy) |
 | 2026-12-01 | `npm audit` (all deps) before / after fix | 1 critical (cross-spawn, dev) / 0 |
 | 2026-12-01 | `npm run check` (local, before fix) | green: 629 tests, 79 s |

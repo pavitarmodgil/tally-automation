@@ -14,6 +14,7 @@ import {
   parseMastersResponse,
   parseVoucherExistsResponse,
   debtorImportQuery,
+  importLineError,
   parseDebtorImport,
   parseStockImport,
   stockImportQuery,
@@ -52,6 +53,8 @@ export interface MastersReport {
 export interface ImportReport {
   stockItems: TallyStockItem[];
   debtors: TallyDebtor[];
+  /** Tally refused the query (e.g. the company is not open); the lists are then empty. */
+  error?: string | undefined;
 }
 
 export interface HeartbeatReply {
@@ -167,6 +170,8 @@ async function fetchImport(opts: AgentOptions, company: string): Promise<ImportR
   const stock = await post(stockImportQuery(company));
   const debtors = await post(debtorImportQuery(company));
   if (stock.kind !== "response" || debtors.kind !== "response") return null;
+  const refused = importLineError(stock.body) ?? importLineError(debtors.body);
+  if (refused) return { stockItems: [], debtors: [], error: refused };
   const stockItems = parseStockImport(stock.body);
   const debtorList = parseDebtorImport(debtors.body);
   if (!stockItems || !debtorList) return null;
@@ -230,7 +235,9 @@ export async function runOnce(
     if (snapshot) {
       await opts.api.importSnapshot(snapshot);
       log(
-        `Sent import list (${snapshot.stockItems.length} stock items, ${snapshot.debtors.length} debtors).`,
+        snapshot.error
+          ? `Tally refused the import list: ${snapshot.error}`
+          : `Sent import list (${snapshot.stockItems.length} stock items, ${snapshot.debtors.length} debtors).`,
       );
     } else log("Could not read the import list from Tally; will try again.");
   }

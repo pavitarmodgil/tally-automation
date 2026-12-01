@@ -111,6 +111,26 @@ function nameOf(e: XmlElement): string | undefined {
   return clean(e.attrs.NAME) ?? text(e, "NAME");
 }
 
+/**
+ * Tally's refusal of an export query, e.g. "Could not set 'SVCurrentCompany' to 'My Company'"
+ * when that company is not open. Such an answer is well-formed XML with no collection, so it
+ * must not be read as an empty list. undefined when Tally answered normally.
+ */
+export function importLineError(raw: string | null | undefined): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  let root: XmlElement;
+  try {
+    root = parseXml(raw);
+  } catch {
+    return undefined;
+  }
+  for (const e of findAll(root, "LINEERROR")) {
+    const msg = clean(e.text);
+    if (msg) return msg.slice(0, 500);
+  }
+  return undefined;
+}
+
 function safeRoot(raw: string | null | undefined): XmlElement | null {
   if (typeof raw !== "string") return null;
   let root: XmlElement;

@@ -9,11 +9,14 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 
 ### Fixed
 - **Tally amount sign convention: the default is now `tally-export` (party Dr, Sales and taxes Cr).** Read-only check on real TallyPrime: all 1,923 Sales vouchers Tally created in a distributor's books record the party as `ISDEEMEDPOSITIVE=Yes`/negative; the legacy app's March vouchers had the party credited. `legacy` stays selectable, labelled inverted (ADR 0013) (2026-12-01).
+- Import from Tally: when Tally refuses the lists (for example the company in Settings is not open in Tally), the page now shows Tally's error and what to check, instead of "Everything already matches Tally" over two empty lists. The bridge reports the refusal (2026-12-01).
+- New order: a "Find customer" search. The customer list stops at 200, so customers further down the alphabet could not be chosen (2026-12-01).
 
 ### Changed
 - CI uses actions/checkout v7, actions/setup-node v7 and actions/cache v6 (Node 20 actions deprecated) (2026-12-01).
 
 ### Added
+- `npm run demo -- --masters <file.json>`: load the fake Tally with your own company's masters (implies `--fresh`), so Import from Tally can be tried offline with real items and customers (2026-12-01).
 - Dependabot for npm (weekly) and GitHub Actions (monthly); weekly full `npm audit` including dev dependencies (2026-12-01).
 - RATE_LIMIT_STORE=mongo: several app instances share the rate-limit counters in MongoDB (V-2.8).
 - My account page: change your password and sign out other browsers; owners can sign any user out everywhere, and get a WhatsApp when an account signs in from a new browser (V-2.6).

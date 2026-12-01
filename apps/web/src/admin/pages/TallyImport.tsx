@@ -42,6 +42,8 @@ export interface ImportView {
   fetchedAt: string | null;
   waiting: boolean;
   bridge: { online: boolean; agentVersion: string | null };
+  /** Tally refused the last fetch; absent from older APIs. */
+  error?: string | null;
   items: Section;
   customers: Section;
 }
@@ -352,7 +354,20 @@ export function TallyImportPage() {
                 </div>
               </div>
             ) : null}
-            {v.fetchedAt ? (
+            {v.fetchedAt && v.error ? (
+              <div className="notice bad" role="alert">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <div>
+                  <strong>Tally did not send the lists</strong>
+                  <div className="small">Tally answered: “{v.error}”</div>
+                  <div className="small">
+                    Open the company in Tally, and check that{" "}
+                    <Link to="/admin/settings">Settings → Accounting → Tally company</Link> matches
+                    its name exactly. Then press <strong>Fetch again</strong>.
+                  </div>
+                </div>
+              </div>
+            ) : v.fetchedAt ? (
               <>
                 <p className="small muted">Fetched from Tally {relative(v.fetchedAt)}.</p>
                 <SectionCard

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   debtorImportQuery,
+  importLineError,
   parseDebtorImport,
   parseStockImport,
   stockImportQuery,
@@ -109,6 +110,16 @@ describe("parseStockImport", () => {
       null,
     );
     assert.deepEqual(parseStockImport(wrap("")), []);
+  });
+});
+
+describe("importLineError", () => {
+  it("returns Tally's refusal, and nothing for a normal answer or junk", () => {
+    const refusal = `<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER><BODY><DATA><LINEERROR>Could not set 'SVCurrentCompany' to 'My Company'</LINEERROR></DATA></BODY></ENVELOPE>`;
+    assert.equal(importLineError(refusal), "Could not set 'SVCurrentCompany' to 'My Company'");
+    assert.equal(importLineError(wrap("")), undefined);
+    assert.equal(importLineError(null), undefined);
+    assert.equal(importLineError("<<not xml"), undefined);
   });
 });
 

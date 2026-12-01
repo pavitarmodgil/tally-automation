@@ -251,6 +251,27 @@ describe("import from Tally (V-1.15)", () => {
     assert.equal(r.body.error.code, "NOTHING_FETCHED");
   });
 
+  it("a company Tally does not have shows Tally's error, not 'everything matches'", async () => {
+    // Found on 2026-12-01 with a real company's masters: Settings still said "My Company",
+    // Tally answered with a LINEERROR, and the page read that as two empty, matching lists.
+    const real = tally.masters.company;
+    tally.masters.company = "Some Other Company";
+    try {
+      await owner.post("/api/admin/tally-import/request");
+      await bridgeRound();
+      const v = await view();
+      assert.equal(v.waiting, false);
+      assert.match(v.error ?? "", /Could not set 'SVCurrentCompany'/);
+      assert.deepEqual(v.items.rows, []);
+      assert.deepEqual(v.customers.rows, []);
+    } finally {
+      tally.masters.company = real;
+    }
+    await owner.post("/api/admin/tally-import/request");
+    await bridgeRound();
+    assert.equal((await view()).error, null);
+  });
+
   it("rejects malformed bridge lists", async () => {
     const res = await fetch(new URL("/api/bridge/import", t.url), {
       method: "POST",

@@ -4,9 +4,14 @@
  * simulator, and fictional seed data. Refused when NODE_ENV=production.
  *
  * `npm run demo -- --fresh` starts with no data at all, to try the first-run setup.
+ *
+ * `npm run demo -- --masters <file.json>` (implies --fresh) loads the fake Tally with
+ * your own company's masters (a FakeTallyMasters JSON: company, ledgers, stockItems,
+ * units, voucherTypes, debtors), so Catalog → Import from Tally pulls in your real
+ * items and customers. Still offline: vouchers go to the fake Tally, never a real one.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
@@ -44,6 +49,20 @@ const mongo = await MongoMemoryReplSet.create({
 });
 const tally = await startFakeTally();
 
+const mastersArg = process.argv.indexOf("--masters");
+const mastersFile = mastersArg >= 0 ? process.argv[mastersArg + 1] : undefined;
+if (mastersArg >= 0 && !mastersFile) {
+  console.error("--masters needs a JSON file path.");
+  process.exit(1);
+}
+if (mastersFile) {
+  Object.assign(tally.masters, JSON.parse(readFileSync(mastersFile, "utf8")));
+  console.log(
+    `Fake Tally loaded with "${tally.masters.company}": ${tally.masters.stockItems.length} items, ${tally.masters.debtors?.length ?? 0} debtors.`,
+  );
+}
+const fresh = process.argv.includes("--fresh") || Boolean(mastersFile);
+
 const config = parseConfig({
   NODE_ENV: "development",
   PORT: String(port),
@@ -63,7 +82,7 @@ const config = parseConfig({
 });
 
 const running = await startServer(config, { logger: createLogger(config.LOG_LEVEL) });
-if (process.argv.includes("--fresh")) {
+if (fresh) {
   // No users, no catalog: the admin page opens the first-run setup.
   console.log(`
   Tally Automation is running with NO data (first-run setup)
