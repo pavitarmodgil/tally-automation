@@ -18,6 +18,7 @@ import { el, findAll, parseXml, type XmlElement } from "./xml.ts";
 
 export const IMPORT_QUERY_IDS = {
   stockItems: "TA Import Stock Items",
+  stockGroups: "TA Import Stock Groups",
   debtors: "TA Import Debtors",
 } as const;
 
@@ -28,6 +29,19 @@ export interface TallyStockItem {
   unit?: string | undefined;
   hsn?: string | undefined;
   /** Total GST rate in basis points (1800 = 18%). */
+  gstRateBp?: number | undefined;
+  /** Set when the HSN came from this stock group (the item says "As per Company/Stock Group"). */
+  hsnFrom?: string | undefined;
+  /** Set when the GST rate came from this stock group. */
+  gstRateFrom?: string | undefined;
+}
+
+/** A stock group's own GST details; items can take their HSN and rate from it. */
+export interface TallyStockGroup {
+  name: string;
+  /** Parent group; omitted for the top-level "Primary". */
+  parent?: string | undefined;
+  hsn?: string | undefined;
   gstRateBp?: number | undefined;
 }
 
@@ -49,6 +63,19 @@ export function stockImportQuery(company: string): string {
       "COLLECTION",
       [el("TYPE", "StockItem"), el("FETCH", "Name, Parent, BaseUnits, GSTDetails, HSNDetails")],
       { NAME: IMPORT_QUERY_IDS.stockItems, ISMODIFY: "No" },
+    ),
+  );
+}
+
+/** Stock groups with their GST details, so items can inherit HSN and rate as Tally does. */
+export function stockGroupImportQuery(company: string): string {
+  return collectionRequest(
+    IMPORT_QUERY_IDS.stockGroups,
+    company,
+    el(
+      "COLLECTION",
+      [el("TYPE", "StockGroup"), el("FETCH", "Name, Parent, GSTDetails, HSNDetails")],
+      { NAME: IMPORT_QUERY_IDS.stockGroups, ISMODIFY: "No" },
     ),
   );
 }
@@ -207,6 +234,68 @@ export function parseStockImport(raw: string | null | undefined): TallyStockItem
     });
   }
   return out;
+}
+
+/** Parse the stock-group export. null when the response is not a collection. */
+export function parseStockGroupImport(raw: string | null | undefined): TallyStockGroup[] | null {
+  const root = safeRoot(raw);
+  if (!root) return null;
+  const out: TallyStockGroup[] = [];
+  for (const e of findAll(root, "STOCKGROUP")) {
+    const name = nameOf(e);
+    if (!name) continue;
+    const parent = text(e, "PARENT");
+    const gst = latest(kids(e, "GSTDETAILS.LIST"));
+    const hsnDetails = latest(kids(e, "HSNDETAILS.LIST"));
+    const hsn = (text(hsnDetails, "HSNCODE") ?? text(gst, "HSNCODE"))?.replace(/\s/g, "");
+    out.push({
+      name,
+      parent: parent && !/^primary$/i.test(parent) ? parent : undefined,
+      hsn: hsn || undefined,
+      gstRateBp: gst ? gstRate(gst) : undefined,
+    });
+  }
+  return out;
+}
+
+/**
+ * Fill a missing HSN or GST rate from the item's stock group, then that group's parents,
+ * as Tally does for items set to "As per Company/Stock Group". The item's own values win.
+ * Company-level defaults are not read; such items still show "no HSN".
+ */
+export function inheritFromGroups(
+  items: TallyStockItem[],
+  groups: TallyStockGroup[],
+): TallyStockItem[] {
+  const byName = new Map(groups.map((g) => [g.name, g]));
+  const find = <K extends "hsn" | "gstRateBp">(start: string | undefined, key: K) => {
+    let name = start;
+    for (let depth = 0; name && depth < 20; depth++) {
+      const g = byName.get(name);
+      if (!g) return undefined;
+      if (g[key] !== undefined) return { value: g[key], from: g.name };
+      name = g.parent;
+    }
+    return undefined;
+  };
+  return items.map((item) => {
+    const out = { ...item };
+    if (!out.hsn) {
+      const hit = find(item.group, "hsn");
+      if (hit) {
+        out.hsn = hit.value as string;
+        out.hsnFrom = hit.from;
+      }
+    }
+    if (out.gstRateBp === undefined) {
+      const hit = find(item.group, "gstRateBp");
+      if (hit) {
+        out.gstRateBp = hit.value as number;
+        out.gstRateFrom = hit.from;
+      }
+    }
+    return out;
+  });
 }
 
 /** Parse the Sundry Debtors import export. null when the response is not a collection. */

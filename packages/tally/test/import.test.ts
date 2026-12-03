@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   debtorImportQuery,
   importLineError,
+  inheritFromGroups,
   parseDebtorImport,
+  parseStockGroupImport,
   parseStockImport,
   stockImportQuery,
 } from "../src/index.ts";
@@ -188,5 +190,67 @@ describe("parseDebtorImport", () => {
     ]);
     assert.equal(parseDebtorImport(undefined), null);
     assert.equal(parseDebtorImport("<ENVELOPE><BODY/></ENVELOPE>"), null);
+  });
+});
+
+describe("stock groups: HSN and rate as Tally inherits them", () => {
+  // Shape from a real TallyPrime 7 export: the item's own HSN is empty and says
+  // "As per Company/Stock Group"; the group holds the code.
+  const groupsXml = wrap(
+    `<STOCKGROUP NAME="Frozeen"><PARENT>&#4; Primary</PARENT>` +
+      `<GSTDETAILS.LIST><APPLICABLEFROM>20230401</APPLICABLEFROM><TAXABILITY>Taxable</TAXABILITY>` +
+      `<STATEWISEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE> 5</GSTRATE></RATEDETAILS.LIST></STATEWISEDETAILS.LIST></GSTDETAILS.LIST>` +
+      `<HSNDETAILS.LIST><APPLICABLEFROM>20230401</APPLICABLEFROM><HSNCODE>2004 10</HSNCODE></HSNDETAILS.LIST></STOCKGROUP>` +
+      `<STOCKGROUP NAME="Burgers"><PARENT>Frozeen</PARENT></STOCKGROUP>`,
+  );
+
+  it("parses groups, their parent, HSN (spaces removed) and rate", () => {
+    assert.deepEqual(parseStockGroupImport(groupsXml), [
+      { name: "Frozeen", parent: undefined, hsn: "200410", gstRateBp: 500 },
+      { name: "Burgers", parent: "Frozeen", hsn: undefined, gstRateBp: undefined },
+    ]);
+    assert.equal(parseStockGroupImport("<<junk"), null);
+  });
+
+  it("fills only what the item lacks, walking up the groups, and says where it came from", () => {
+    const groups = parseStockGroupImport(groupsXml) ?? [];
+    const out = inheritFromGroups(
+      [
+        { name: "Aloo Tikki", group: "Frozeen", unit: "pkt", gstRateBp: 500 },
+        { name: "Veg Patty", group: "Burgers", unit: "pkt" },
+        { name: "Own Code", group: "Burgers", unit: "pkt", hsn: "2105", gstRateBp: 1800 },
+        { name: "No Group", unit: "pkt" },
+        { name: "Unknown Group", group: "Nope", unit: "pkt" },
+      ],
+      groups,
+    );
+    assert.deepEqual(out[0], {
+      name: "Aloo Tikki",
+      group: "Frozeen",
+      unit: "pkt",
+      gstRateBp: 500,
+      hsn: "200410",
+      hsnFrom: "Frozeen",
+    });
+    assert.equal(out[1]?.hsn, "200410");
+    assert.equal(out[1]?.hsnFrom, "Frozeen");
+    assert.equal(out[1]?.gstRateBp, 500);
+    assert.equal(out[1]?.gstRateFrom, "Frozeen");
+    assert.equal(out[2]?.hsn, "2105");
+    assert.equal(out[2]?.hsnFrom, undefined);
+    assert.equal(out[2]?.gstRateBp, 1800);
+    assert.equal(out[3]?.hsn, undefined);
+    assert.equal(out[4]?.hsn, undefined);
+  });
+
+  it("stops on a group loop instead of hanging", () => {
+    const out = inheritFromGroups(
+      [{ name: "X", group: "A" }],
+      [
+        { name: "A", parent: "B" },
+        { name: "B", parent: "A" },
+      ],
+    );
+    assert.equal(out[0]?.hsn, undefined);
   });
 });

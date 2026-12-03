@@ -69,7 +69,9 @@ export const SettingsSchema = z
         email: z.string().trim().max(120).optional(),
         address: z.string().trim().max(500).default(""),
         gstin: z.string().trim().optional(),
-        stateCode: z.string().refine(isValidStateCode, "Unknown GST state code").default("27"),
+        // No default: a wrong state silently charges IGST instead of CGST + SGST (or the
+        // reverse) on every order. Quotes refuse until the owner chooses it (quotes.ts).
+        stateCode: z.string().refine(isValidStateCode, "Unknown GST state code").optional(),
         showPrices: z.boolean().default(true),
         pricingBasis: z.enum(["exclusive", "inclusive"]).default("exclusive"),
         minOrderValuePaise: z.number().int().min(0).default(0),
@@ -198,7 +200,7 @@ export const SettingsSchema = z
           path: ["business", "gstin"],
           message: gstinProblemMessage(g.problem!),
         });
-      } else if (g.stateCode !== s.business.stateCode) {
+      } else if (s.business.stateCode && g.stateCode !== s.business.stateCode) {
         ctx.addIssue({
           code: "custom",
           path: ["business", "stateCode"],

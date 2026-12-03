@@ -124,7 +124,7 @@ export function customerRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
         displayName: c.displayName,
         language: c.language ?? "en",
         creditHold: c.creditHold,
-        interstate: c.stateCode !== s.business.stateCode,
+        interstate: Boolean(s.business.stateCode) && c.stateCode !== s.business.stateCode,
       },
       business: {
         name: s.business.name,

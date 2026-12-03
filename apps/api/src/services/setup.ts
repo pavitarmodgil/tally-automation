@@ -155,6 +155,7 @@ export async function setupChecklist(ctx: AppContext): Promise<Checklist> {
   const b = settings.business;
   const missing = [
     b.name === DEFAULT_BUSINESS_NAME ? "name" : "",
+    b.stateCode ? "" : "state",
     b.gstin ? "" : "GSTIN",
     b.address ? "" : "address",
     b.whatsappNumber ? "" : "WhatsApp number",

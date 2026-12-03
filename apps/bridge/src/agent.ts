@@ -15,8 +15,11 @@ import {
   parseVoucherExistsResponse,
   debtorImportQuery,
   importLineError,
+  inheritFromGroups,
   parseDebtorImport,
+  parseStockGroupImport,
   parseStockImport,
+  stockGroupImportQuery,
   stockImportQuery,
   type TallyDebtor,
   type TallyStockItem,
@@ -175,7 +178,17 @@ async function fetchImport(opts: AgentOptions, company: string): Promise<ImportR
   const stockItems = parseStockImport(stock.body);
   const debtorList = parseDebtorImport(debtors.body);
   if (!stockItems || !debtorList) return null;
-  return { stockItems, debtors: debtorList };
+  // Items set to "As per Company/Stock Group" keep their HSN and rate on the group. Reading the
+  // groups is best effort: without them (older Tally, a refusal) items are sent as they are.
+  const groupsAnswer = await post(stockGroupImportQuery(company));
+  const groups =
+    groupsAnswer.kind === "response" && !importLineError(groupsAnswer.body)
+      ? parseStockGroupImport(groupsAnswer.body)
+      : null;
+  return {
+    stockItems: groups ? inheritFromGroups(stockItems, groups) : stockItems,
+    debtors: debtorList,
+  };
 }
 
 async function processJob(opts: AgentOptions, job: ClaimedJob): Promise<JobReport> {

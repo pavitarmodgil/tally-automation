@@ -309,11 +309,16 @@ describe("Tally verification kit", () => {
             hsn: "2105",
             gstRateBp: 500,
           },
-          { name: "Loose_Ice", baseUnits: "pcs" },
+          // No HSN or rate of its own: Tally takes them from the parent of its group.
+          { name: "Loose_Ice", baseUnits: "pcs", group: "Ice" },
         ],
         units: ["pcs"],
         voucherTypes: ["Sales"],
         debtors: [{ name: "Sunrise Bakery", gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }],
+        stockGroups: [
+          { name: "Ice", parent: "Frozen" },
+          { name: "Frozen", hsn: "2201", gstRateBp: 1800 },
+        ],
       },
     });
     const dir = mkdtempSync(path.join(tmpdir(), "tally-import-check-"));
@@ -333,13 +338,13 @@ describe("Tally verification kit", () => {
       assert.equal(cli.status, 0, cli.stderr);
       assert.match(
         cli.stdout,
-        /Stock items: 2 · unit 2\/2 · HSN 1\/2 · GST rate 1\/2 · group 1\/2/,
+        /Stock items: 2 · unit 2\/2 · HSN 2\/2 \(1\/2 from a stock group\) · GST rate 2\/2 \(1\/2 from a stock group\) · group 2\/2/,
       );
       assert.match(
         cli.stdout,
         /Sundry Debtors: 1 · GSTIN 1\/1 · state 1\/1 · address 0\/1 · mobile 0\/1/,
       );
-      for (const f of ["stock-items.xml", "debtors.xml", "parsed.json"])
+      for (const f of ["stock-items.xml", "debtors.xml", "stock-groups.xml", "parsed.json"])
         assert.ok(existsSync(path.join(dir, f)), f);
       assert.equal(tally.vouchers.length, 0, "nothing posted");
       assert.ok(tally.requests.every((r) => r.includes("<TALLYREQUEST>Export</TALLYREQUEST>")));
@@ -354,6 +359,7 @@ describe("Tally verification kit", () => {
     assert.deepEqual(broken.summary, [
       "Stock items: Tally's answer was not a list (see stock-items.xml).",
       "Sundry Debtors: Tally's answer was not a list (see debtors.xml).",
+      "Stock groups: Tally's answer was not a list (see stock-groups.xml).",
     ]);
   });
 });

@@ -127,8 +127,10 @@ function itemRow(t: TallyStockItem, cur: ItemDoc | undefined): ImportRow | null 
   if (!cur) {
     const summary = [
       t.unit,
-      hsn ? `HSN ${hsn}` : null,
-      t.gstRateBp !== undefined ? `${rate(t.gstRateBp)} GST` : null,
+      hsn ? `HSN ${hsn}${t.hsnFrom ? ` (from group ${t.hsnFrom})` : ""}` : null,
+      t.gstRateBp !== undefined
+        ? `${rate(t.gstRateBp)} GST${t.gstRateFrom ? ` (from group ${t.gstRateFrom})` : ""}`
+        : null,
       t.group ? `group ${t.group}` : null,
     ]
       .filter(Boolean)
@@ -138,7 +140,7 @@ function itemRow(t: TallyStockItem, cur: ItemDoc | undefined): ImportRow | null 
       (!t.unit
         ? "No unit in Tally."
         : !hsn
-          ? "No HSN code in Tally (4–8 digits)."
+          ? "No HSN code in Tally (4–8 digits), on the item or its stock group."
           : t.gstRateBp === undefined
             ? "No GST rate in Tally."
             : undefined);

@@ -121,7 +121,7 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
     phone: String(s.business.phone ?? ""),
     address: String(s.business.address ?? ""),
     gstin: String(s.business.gstin ?? ""),
-    stateCode: String(s.business.stateCode ?? "27"),
+    stateCode: String(s.business.stateCode ?? ""),
     showPrices: Boolean(s.business.showPrices),
     pricingBasis: String(s.business.pricingBasis ?? "exclusive"),
     minOrder: toDecimalString(Number(s.business.minOrderValuePaise ?? 0)),
@@ -206,7 +206,7 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
             phone: b.phone || null,
             address: b.address,
             gstin: b.gstin || null,
-            stateCode: b.stateCode,
+            stateCode: b.stateCode || null,
             showPrices: b.showPrices,
             pricingBasis: b.pricingBasis,
             minOrderValuePaise: parseRupees(b.minOrder || "0"),
@@ -229,6 +229,7 @@ function SettingsForms({ data, reload }: { data: SettingsResponse; reload: () =>
               value={b.stateCode}
               onChange={(e) => setB({ ...b, stateCode: e.target.value })}
             >
+              <option value="">Choose your state…</option>
               {GST_STATES.map((st) => (
                 <option key={st.code} value={st.code}>
                   {st.code} · {st.name}

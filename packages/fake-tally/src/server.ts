@@ -36,6 +36,14 @@ export interface FakeStockItem {
   gstRateBp?: number | undefined;
 }
 
+/** A stock group with its own GST details (items "As per Company/Stock Group" inherit them). */
+export interface FakeStockGroup {
+  name: string;
+  parent?: string | undefined;
+  hsn?: string | undefined;
+  gstRateBp?: number | undefined;
+}
+
 /** A ledger under Sundry Debtors, answered in the TallyPrime 3+ shape (dated details lists). */
 export interface FakeDebtor {
   name: string;
@@ -54,6 +62,8 @@ export interface FakeTallyMasters {
   voucherTypes: string[];
   /** Sundry Debtors for "Import from Tally"; ledgers are listed in `ledgers` too. */
   debtors?: FakeDebtor[] | undefined;
+  /** Stock groups for "Import from Tally" (HSN and rate inheritance). */
+  stockGroups?: FakeStockGroup[] | undefined;
 }
 
 export type FakeTallyMode = "normal" | "offline" | "slow" | "crash-after-accept";
@@ -109,17 +119,23 @@ function collectionResponse(inner: string): string {
 
 const x = escapeXml;
 
-function stockItemXml(s: FakeStockItem): string {
+function gstDetailsXml(s: { hsn?: string | undefined; gstRateBp?: number | undefined }): string {
   const pct = (bp: number) => String(bp / 100);
-  const gst =
-    s.hsn !== undefined || s.gstRateBp !== undefined
-      ? `<GSTDETAILS.LIST><APPLICABLEFROM>20170701</APPLICABLEFROM>${s.hsn ? `<HSNCODE>${x(s.hsn)}</HSNCODE>` : ""}<TAXABILITY>Taxable</TAXABILITY><STATEWISEDETAILS.LIST><STATENAME>&#4; Any</STATENAME>${
-          s.gstRateBp !== undefined
-            ? `<RATEDETAILS.LIST><GSTRATEDUTYHEAD>CGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>SGST/UTGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp)}</GSTRATE></RATEDETAILS.LIST>`
-            : ""
-        }</STATEWISEDETAILS.LIST></GSTDETAILS.LIST>`
-      : "";
-  return `<STOCKITEM NAME="${x(s.name)}"><PARENT>${x(s.group ?? "Primary")}</PARENT><BASEUNITS>${x(s.baseUnits)}</BASEUNITS>${gst}</STOCKITEM>`;
+  return s.hsn !== undefined || s.gstRateBp !== undefined
+    ? `<GSTDETAILS.LIST><APPLICABLEFROM>20170701</APPLICABLEFROM>${s.hsn ? `<HSNCODE>${x(s.hsn)}</HSNCODE>` : ""}<TAXABILITY>Taxable</TAXABILITY><STATEWISEDETAILS.LIST><STATENAME>&#4; Any</STATENAME>${
+        s.gstRateBp !== undefined
+          ? `<RATEDETAILS.LIST><GSTRATEDUTYHEAD>CGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>SGST/UTGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp / 2)}</GSTRATE></RATEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE> ${pct(s.gstRateBp)}</GSTRATE></RATEDETAILS.LIST>`
+          : ""
+      }</STATEWISEDETAILS.LIST></GSTDETAILS.LIST>`
+    : "";
+}
+
+function stockGroupXml(g: FakeStockGroup): string {
+  return `<STOCKGROUP NAME="${x(g.name)}"><PARENT>${x(g.parent ?? "Primary")}</PARENT>${gstDetailsXml(g)}</STOCKGROUP>`;
+}
+
+function stockItemXml(s: FakeStockItem): string {
+  return `<STOCKITEM NAME="${x(s.name)}"><PARENT>${x(s.group ?? "Primary")}</PARENT><BASEUNITS>${x(s.baseUnits)}</BASEUNITS>${gstDetailsXml(s)}</STOCKITEM>`;
 }
 
 function debtorXml(d: FakeDebtor): string {
@@ -265,6 +281,9 @@ export async function startFakeTally(options: FakeTallyOptions = {}): Promise<Fa
     }
     if (id === IMPORT_QUERY_IDS.stockItems) {
       return collectionResponse(masters.stockItems.map(stockItemXml).join(""));
+    }
+    if (id === IMPORT_QUERY_IDS.stockGroups) {
+      return collectionResponse((masters.stockGroups ?? []).map(stockGroupXml).join(""));
     }
     if (id === IMPORT_QUERY_IDS.debtors) {
       return collectionResponse((masters.debtors ?? []).map(debtorXml).join(""));

@@ -10,6 +10,8 @@ All notable changes to this project. Format based on [Keep a Changelog](https://
 ### Fixed
 - **Tally amount sign convention: the default is now `tally-export` (party Dr, Sales and taxes Cr).** Read-only check on real TallyPrime: all 1,923 Sales vouchers Tally created in a distributor's books record the party as `ISDEEMEDPOSITIVE=Yes`/negative; the legacy app's March vouchers had the party credited. `legacy` stays selectable, labelled inverted (ADR 0013) (2026-12-01).
 - Import from Tally: when Tally refuses the lists (for example the company in Settings is not open in Tally), the page now shows Tally's error and what to check, instead of "Everything already matches Tally" over two empty lists. The bridge reports the refusal (2026-12-01).
+- Import from Tally: items whose HSN or GST rate is set "As per Company/Stock Group" in Tally now take them from their stock group (and its parent groups), as Tally does, instead of being blocked with "No HSN code". The row says "(from group …)". The bridge reads the stock groups best effort; the verification kit's `--import-check` reports how many items inherit (2026-12-04).
+- **Business state has no default any more** (it was Maharashtra, 27). A distributor elsewhere who missed the setting got IGST instead of CGST + SGST on every order. Until the state is chosen, pricing refuses with `BUSINESS_STATE_MISSING`, Settings shows "Choose your state…", and the setup checklist lists it as missing. Existing settings that store a state are unchanged (2026-12-04).
 - New order: a "Find customer" search. The customer list stops at 200, so customers further down the alphabet could not be chosen (2026-12-01).
 
 ### Changed

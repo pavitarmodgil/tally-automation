@@ -117,7 +117,10 @@ describe("bridge agent against fake Tally", () => {
             hsn: "2105",
             gstRateBp: 500,
           },
+          // HSN and rate kept on the stock group, as Tally allows.
+          { name: "Veg_Patty_1kg", baseUnits: "pkt", group: "Burgers" },
         ],
+        stockGroups: [{ name: "Burgers", hsn: "20041000", gstRateBp: 1200 }],
         debtors: [
           {
             name: "Sunrise Bakery",
@@ -208,6 +211,7 @@ describe("bridge agent against fake Tally", () => {
     await runOnce({ api, tallyUrl: tally.url });
     assert.deepEqual(api.mastersSeen?.stockItems, [
       { name: "Kulfi_Punjabi_60ml", baseUnits: "pcs" },
+      { name: "Veg_Patty_1kg", baseUnits: "pkt" },
     ]);
     assert.ok(api.mastersSeen?.ledgers.includes("Sunrise Bakery"));
   });
@@ -219,6 +223,15 @@ describe("bridge agent against fake Tally", () => {
     assert.deepEqual(api.importSeen, {
       stockItems: [
         { name: "Kulfi_Punjabi_60ml", group: "Kulfi", unit: "pcs", hsn: "2105", gstRateBp: 500 },
+        {
+          name: "Veg_Patty_1kg",
+          group: "Burgers",
+          unit: "pkt",
+          hsn: "20041000",
+          hsnFrom: "Burgers",
+          gstRateBp: 1200,
+          gstRateFrom: "Burgers",
+        },
       ],
       debtors: [
         {
@@ -231,7 +244,7 @@ describe("bridge agent against fake Tally", () => {
         },
       ],
     });
-    assert.ok(logs.some((l) => l.includes("Sent import list (1 stock items, 1 debtors)")));
+    assert.ok(logs.some((l) => l.includes("Sent import list (2 stock items, 1 debtors)")));
   });
 
   it("does not send an import list when Tally answers with an error", async () => {

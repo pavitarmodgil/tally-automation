@@ -139,6 +139,7 @@ if (a["import-check"]) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "stock-items.xml"), check.rawStock);
   writeFileSync(path.join(dir, "debtors.xml"), check.rawDebtors);
+  writeFileSync(path.join(dir, "stock-groups.xml"), check.rawGroups);
   writeFileSync(
     path.join(dir, "parsed.json"),
     JSON.stringify({ stockItems: check.stockItems, debtors: check.debtors }, null, 2),

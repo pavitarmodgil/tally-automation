@@ -13,7 +13,7 @@ export function invoiceDocument(order: OrderDoc, settings: Settings): InvoiceDoc
       name: settings.business.name,
       address: settings.business.address,
       gstin: settings.business.gstin,
-      stateCode: settings.business.stateCode,
+      stateCode: settings.business.stateCode ?? "",
       phone: settings.business.phone,
     },
     recipient: {

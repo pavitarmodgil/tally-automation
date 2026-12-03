@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { initialsFor, setupCode, type Checklist } from "../src/services/setup.ts";
-import { updateSettings } from "../src/services/settings.ts";
+import { pricingSettings } from "../src/services/quotes.ts";
+import { getSettings, updateSettings } from "../src/services/settings.ts";
 import { Client, SYSTEM, startTestServer, type TestServer } from "./helpers.ts";
 
 const PASSWORD = "a long first password";
@@ -72,13 +73,26 @@ describe("first-run setup (V-1.14)", () => {
         ["whatsapp", false],
       ],
     );
-    assert.equal(list.steps[0]?.status, "Missing: GSTIN, address, WhatsApp number.");
+    assert.equal(list.steps[0]?.status, "Missing: state, GSTIN, address, WhatsApp number.");
+    const fresh = await getSettings(t.ctx);
+    assert.equal(fresh.business.stateCode, undefined);
     assert.equal(list.steps[1]?.status, "No bridge key yet.");
     assert.equal(list.steps[3]?.status, "Only you can sign in so far.");
     assert.equal(list.bridgeKeyCreated, false);
+    // No default state: nothing can be priced until the owner chooses it, because the state
+    // decides CGST + SGST or IGST. (It used to default to Maharashtra.)
+    assert.throws(() => pricingSettings(fresh), {
+      status: 409,
+      code: "BUSINESS_STATE_MISSING",
+    });
 
     await updateSettings(t.ctx, SYSTEM, {
-      business: { gstin: "27AAPFU0939F1ZV", address: "Pune", whatsappNumber: "+919000000099" },
+      business: {
+        stateCode: "27",
+        gstin: "27AAPFU0939F1ZV",
+        address: "Pune",
+        whatsappNumber: "+919000000099",
+      },
     });
     await owner.post("/api/admin/sync/bridge-key");
     await t.ctx.col.bridge.updateOne(

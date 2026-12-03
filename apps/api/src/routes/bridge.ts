@@ -93,6 +93,8 @@ export function bridgeRoutes(ctx: AppContext, registry: RouteInfo[]): Router {
               unit: text(40),
               hsn: text(20),
               gstRateBp: z.number().int().min(0).max(10_000).optional(),
+              hsnFrom: text(200),
+              gstRateFrom: text(200),
             }),
           )
           .max(20_000),

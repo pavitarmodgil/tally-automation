@@ -115,7 +115,10 @@ describe("import from Tally (V-1.15)", () => {
       { field: "gstRateBp", label: "GST", from: "12%", to: "5%" },
     ]);
     assert.equal(items["Paneer_200g"]?.summary, "pcs · HSN 0406 · 5% GST · group Dairy");
-    assert.equal(items["Loose_Ice"]?.problem, "No HSN code in Tally (4–8 digits).");
+    assert.equal(
+      items["Loose_Ice"]?.problem,
+      "No HSN code in Tally (4–8 digits), on the item or its stock group.",
+    );
     assert.deepEqual(
       v.items.rows.map((r) => [r.name, r.status]),
       [

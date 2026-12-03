@@ -11,15 +11,22 @@ import {
 } from "@tally/core";
 import type { AppContext } from "../context.ts";
 import type { CustomerDoc } from "../db/collections.ts";
+import { conflict } from "../http/errors.ts";
 import type { Settings } from "../settings.ts";
 import { itemMap, listCategories, listItems } from "./catalog.ts";
 import { getSettings } from "./settings.ts";
 
 export function pricingSettings(s: Settings): PricingSettings {
+  const companyStateCode = s.business.stateCode;
+  if (!companyStateCode)
+    throw conflict(
+      "BUSINESS_STATE_MISSING",
+      "Set the business state in Settings → Business first. It decides whether orders get CGST + SGST or IGST.",
+    );
   return {
     basis: s.business.pricingBasis,
     roundOff: s.invoicing.roundOff,
-    companyStateCode: s.business.stateCode,
+    companyStateCode,
     minOrderValuePaise: s.business.minOrderValuePaise,
   };
 }
